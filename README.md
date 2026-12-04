@@ -75,5 +75,3 @@ Le fichier mondial `runs.geojson` pèse environ 850 Mo. Les données actuelles d
 - Fonds de carte Android : © [swisstopo](https://www.swisstopo.admin.ch) ; imagerie hors de Suisse : Esri, Maxar, Earthstar Geographics
 - Relief Android : Mapzen / AWS Terrain Tiles ; carte iPhone : Apple Plans
 - [MapLibre GL JS](https://maplibre.org) (BSD-3) ; police Open Sans (OFL)
-
-Les informations sont fournies à titre indicatif : fie-toi toujours au balisage et aux informations officielles de la station.
