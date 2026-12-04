@@ -1,0 +1,531 @@
+{
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+
+// ---------- Catégories ----------
+const CATS = {
+  novice:      { label: 'Pistes débutant',        color: '#26b84d' },
+  easy:        { label: 'Pistes bleues',          color: '#1a73f2' },
+  intermediate:{ label: 'Pistes rouges',          color: '#e8231f' },
+  advanced:    { label: 'Pistes noires',          color: '#121212' },
+  expert:      { label: 'Pistes expertes',        color: '#5a0073' },
+  freeride:    { label: 'Itinéraires / freeride', color: '#ff9400', dash: true },
+  unknown:     { label: 'Pistes non classées',    color: '#9a9a9a' },
+  nordic:      { label: 'Ski de fond',            color: '#00bfc7' },
+  sled:        { label: 'Luge',                   color: '#9e6130' },
+  tour:        { label: 'Randonnée / raquettes',  color: '#d959d9', dash: true },
+  lift:        { label: 'Remontées mécaniques',   color: '#ffe11a', dash: true }
+};
+const ALPINE = ['novice', 'easy', 'intermediate', 'advanced', 'expert', 'freeride', 'unknown'];
+const OTHER = ['lift', 'nordic', 'sled', 'tour'];
+const DEFAULT_VISIBLE = [...ALPINE, 'lift'];
+const DIFF_ROWS = [['novice', 'Débutant'], ['easy', 'Bleue'], ['intermediate', 'Rouge'], ['advanced', 'Noire'], ['expert', 'Experte'], ['freeride', 'Itinéraire / freeride']];
+const LIFTS = {
+  cable_car: 'Téléphérique', gondola: 'Télécabine', mixed_lift: 'Télémix', chair_lift: 'Télésiège',
+  't-bar': 'Téléski (archet)', 'j-bar': 'Téléski (ancre)', platter: 'Téléski (assiette)', drag_lift: 'Téléski',
+  rope_tow: 'Fil-neige', magic_carpet: 'Tapis roulant', funicular: 'Funiculaire', railway: 'Train de montagne'
+};
+const GROOM = { classic: 'Classique', skating: 'Skating', 'classic+skating': 'Classique + skating', backcountry: 'Non damée (hors-piste)', mogul: 'Bosses', scooter: 'Tracée en motoneige' };
+
+function catOf(r) {
+  if (r.use === 'downhill' || r.use === 'snow_park') {
+    const d = r.diff;
+    if (d === 'expert' || d === 'extreme') return 'expert';
+    return ['novice', 'easy', 'intermediate', 'advanced', 'freeride'].includes(d) ? d : 'unknown';
+  }
+  if (r.use === 'nordic') return 'nordic';
+  if (r.use === 'sled') return 'sled';
+  return 'tour';
+}
+
+// ---------- Formatage et géométrie ----------
+const fkm = v => v >= 10 ? Math.round(v) + ' km' : v.toFixed(1).replace('.', ',') + ' km';
+const fm = v => v >= 1000 ? (v / 1000).toFixed(2).replace('.', ',') + ' km' : v + ' m';
+const falt = v => v == null ? '—' : Math.round(v) + ' m';
+const fdur = s => { const m = Math.floor(s / 60), r = s % 60; return m === 0 ? s + ' s' : r ? `${m} min ${r} s` : `${m} min`; };
+const yesno = b => b == null ? null : (b ? 'Oui' : 'Non');
+function hav(a, b) {
+  const R = 6371000, r = Math.PI / 180;
+  const dl = (b[0] - a[0]) * r, dn = (b[1] - a[1]) * r;
+  const h = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dn / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function profile(pts) {
+  let p = pts.slice();
+  if (p.length > 1 && p[0][2] < p[p.length - 1][2]) p.reverse();
+  let d = 0; const out = [];
+  p.forEach((q, i) => { if (i) d += hav(p[i - 1], q); out.push([d, q[2]]); });
+  return out;
+}
+function maxSlope(prof) {
+  let best = 0, i = 0;
+  for (let j = 1; j < prof.length; j++) {
+    while (i < j - 1 && prof[j][0] - prof[i + 1][0] >= 40) i++;
+    const dd = prof[j][0] - prof[i][0];
+    if (dd >= 40) best = Math.max(best, Math.abs(prof[j][1] - prof[i][1]) / dd * 100);
+  }
+  return best;
+}
+function bearing(a, b) {
+  const r = Math.PI / 180, l1 = a[0] * r, l2 = b[0] * r, dl = (b[1] - a[1]) * r;
+  const y = Math.sin(dl) * Math.cos(l2), x = Math.cos(l1) * Math.sin(l2) - Math.sin(l1) * Math.cos(l2) * Math.cos(dl);
+  return (Math.atan2(y, x) / r + 360) % 360;
+}
+function boundsOf(pts) {
+  let a = 90, b = -90, c = 180, d = -180;
+  for (const p of pts) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); }
+  return [[c, a], [d, b]];
+}
+
+// ---------- État ----------
+let D = null, areas = [], areaById = {}, runsByArea = {}, liftsByArea = {};
+let visible = new Set(store.get('visible', DEFAULT_VISIBLE));
+let baseStyle = store.get('base', 'sat');
+let is3d = true;
+
+// ---------- Carte ----------
+const ORIGIN = location.href.replace(/[^/]*$/, '');
+const SWISS = { center: [8.23, 46.8], zoom: 6.9, pitch: 0, bearing: 0 };
+const wmts = l => [`https://wmts.geo.admin.ch/1.0.0/${l}/default/current/3857/{z}/{x}/{y}.jpeg`];
+const map = new maplibregl.Map({
+  container: 'map',
+  attributionControl: { compact: true },
+  maxPitch: 80,
+  center: SWISS.center, zoom: SWISS.zoom,
+  style: {
+    version: 8,
+    glyphs: ORIGIN + 'fonts/{fontstack}/{range}.pbf',
+    sources: {
+      world: { type: 'raster', tileSize: 256, maxzoom: 18, attribution: 'Esri, Maxar, Earthstar Geographics',
+        tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'] },
+      sat: { type: 'raster', tiles: wmts('ch.swisstopo.swissimage'), tileSize: 256, maxzoom: 19, bounds: [5.7, 45.7, 10.6, 47.9], attribution: '© swisstopo' },
+      winter: { type: 'raster', tiles: wmts('ch.swisstopo.pixelkarte-farbe-winter'), tileSize: 256, maxzoom: 18, bounds: [5.7, 45.7, 10.6, 47.9], attribution: '© swisstopo' },
+      summer: { type: 'raster', tiles: wmts('ch.swisstopo.pixelkarte-farbe'), tileSize: 256, maxzoom: 18, bounds: [5.7, 45.7, 10.6, 47.9], attribution: '© swisstopo' },
+      dem: { type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: 'Relief : Mapzen / AWS Terrain Tiles',
+        tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'] },
+      hs: { type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 14,
+        tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'] }
+    },
+    layers: [
+      { id: 'bg', type: 'background', paint: { 'background-color': '#dfe7ef' } },
+      { id: 'world', type: 'raster', source: 'world' },
+      { id: 'sat', type: 'raster', source: 'sat' },
+      { id: 'winter', type: 'raster', source: 'winter', layout: { visibility: 'none' } },
+      { id: 'summer', type: 'raster', source: 'summer', layout: { visibility: 'none' } },
+      { id: 'hill', type: 'hillshade', source: 'hs', paint: { 'hillshade-exaggeration': 0.25, 'hillshade-shadow-color': '#0b1a2e' } }
+    ],
+    terrain: { source: 'dem', exaggeration: 1.3 },
+    sky: { 'sky-color': '#79aee6', 'horizon-color': '#dcecf9', 'fog-color': '#eef4fa', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.25 }
+  }
+});
+map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
+
+function applyBase() {
+  for (const id of ['sat', 'winter', 'summer']) map.setLayoutProperty(id, 'visibility', id === baseStyle ? 'visible' : 'none');
+  map.setLayoutProperty('world', 'visibility', baseStyle === 'sat' ? 'visible' : 'none');
+  map.setPaintProperty('hill', 'hillshade-exaggeration', baseStyle === 'sat' ? 0.15 : 0.3);
+}
+function set3d(on) {
+  is3d = on;
+  $('#btn3d').classList.toggle('on', on);
+  map.setTerrain(on ? { source: 'dem', exaggeration: 1.3 } : null);
+  map.easeTo({ pitch: on ? Math.max(map.getPitch(), 55) : 0, duration: 800 });
+}
+
+// ---------- Données ----------
+async function loadData() {
+  const res = await fetch('swiss_ski.json');
+  const total = +res.headers.get('Content-Length') || 8.3e6;
+  const reader = res.body.getReader();
+  const chunks = []; let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); got += value.length;
+    $('#prog').style.width = Math.min(100, got / total * 100) + '%';
+    $('#progTxt').textContent = (got / 1e6).toFixed(1).replace('.', ',') + ' Mo';
+  }
+  const buf = new Uint8Array(got); let o = 0;
+  for (const c of chunks) { buf.set(c, o); o += c.length; }
+  D = JSON.parse(new TextDecoder().decode(buf));
+
+  D.runs.forEach((r, i) => { r.i = i; r.cat = catOf(r); r.areas.forEach(a => (runsByArea[a] = runsByArea[a] || []).push(i)); });
+  D.lifts.forEach((l, i) => { l.i = i; l.areas.forEach(a => (liftsByArea[a] = liftsByArea[a] || []).push(i)); });
+  D.areas.forEach(a => {
+    let dk = 0, nk = 0;
+    for (const [k, v] of Object.entries(a.runs)) { if (k.startsWith('downhill:')) dk += v.km; if (k.startsWith('nordic:')) nk += v.km; }
+    a.dk = dk; a.nk = nk;
+    a.sub = [a.locality, a.region].filter(Boolean).join(', ');
+    areaById[a.id] = a;
+  });
+  areas = D.areas.filter(a => a.status !== 'abandoned' && (a.dk > 0 || a.nk > 0 || a.liftCount > 0))
+    .sort((x, y) => (y.dk - x.dk) || (y.nk - x.nk));
+}
+
+const runTitle = r => r.name ? (r.ref && r.ref !== r.name ? `${r.ref} · ${r.name}` : r.name) : (r.ref ? 'Piste ' + r.ref : CATS[r.cat].label);
+const liftKind = l => LIFTS[l.type] || 'Remontée';
+const liftTitle = l => l.name || (l.ref ? liftKind(l) + ' ' + l.ref : liftKind(l));
+const liftOk = l => !l.status || l.status === 'operating';
+const drop = x => Math.max(0, (x.top || 0) - (x.bottom || 0));
+const line = pts => pts.map(p => [p[1], p[0]]);
+
+function addDataLayers() {
+  map.addSource('runs', { type: 'geojson', data: { type: 'FeatureCollection', features: D.runs.map(r => ({
+    type: 'Feature', properties: { i: r.i, c: r.cat, t: r.ref || r.name || '' }, geometry: { type: 'LineString', coordinates: line(r.pts) } })) } });
+  map.addSource('lifts', { type: 'geojson', data: { type: 'FeatureCollection', features: D.lifts.filter(liftOk).map(l => ({
+    type: 'Feature', properties: { i: l.i, t: l.name || l.ref || '' }, geometry: { type: 'LineString', coordinates: line(l.pts) } })) } });
+  map.addSource('hl', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addSource('areas', { type: 'geojson', cluster: true, clusterMaxZoom: 8, clusterRadius: 50, data: { type: 'FeatureCollection', features: areas.map(a => ({
+    type: 'Feature', properties: { id: a.id, name: a.name, km: Math.round(a.dk), alp: a.dk > 0 ? 1 : 0 }, geometry: { type: 'Point', coordinates: [a.lon, a.lat] } })) } });
+
+  const color = ['match', ['get', 'c'], ...Object.entries(CATS).flatMap(([k, v]) => [k, v.color]), '#999'];
+  const width = ['interpolate', ['linear'], ['zoom'], 9, 1, 12, 2.2, 15, 4.5];
+  map.addLayer({ id: 'hl', type: 'line', source: 'hl', layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 5, 15, 12], 'line-opacity': 0.95 } });
+  map.addLayer({ id: 'runs-solid', type: 'line', source: 'runs', minzoom: 8.5, layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': color, 'line-width': width } });
+  map.addLayer({ id: 'runs-dash', type: 'line', source: 'runs', minzoom: 8.5, layout: { 'line-join': 'round' },
+    paint: { 'line-color': color, 'line-width': width, 'line-dasharray': [2, 1.4] } });
+  map.addLayer({ id: 'lifts-case', type: 'line', source: 'lifts', minzoom: 8.5,
+    paint: { 'line-color': '#1b1b1b', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.6, 15, 4.5] } });
+  map.addLayer({ id: 'lifts', type: 'line', source: 'lifts', minzoom: 8.5,
+    paint: { 'line-color': CATS.lift.color, 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1, 15, 2.6], 'line-dasharray': [3, 2] } });
+  map.addLayer({ id: 'run-labels', type: 'symbol', source: 'runs', minzoom: 13.5,
+    layout: { 'symbol-placement': 'line', 'text-field': ['get', 't'], 'text-font': ['Open Sans Semibold'], 'text-size': 12, 'symbol-spacing': 250 },
+    paint: { 'text-color': '#fff', 'text-halo-color': color, 'text-halo-width': 2 } });
+  map.addLayer({ id: 'lift-labels', type: 'symbol', source: 'lifts', minzoom: 13,
+    layout: { 'symbol-placement': 'line', 'text-field': ['get', 't'], 'text-font': ['Open Sans Semibold'], 'text-size': 12 },
+    paint: { 'text-color': '#1b1b1b', 'text-halo-color': CATS.lift.color, 'text-halo-width': 2 } });
+  map.addLayer({ id: 'clusters', type: 'circle', source: 'areas', filter: ['has', 'point_count'],
+    paint: { 'circle-color': '#d71920', 'circle-radius': ['step', ['get', 'point_count'], 15, 10, 19, 30, 24], 'circle-stroke-width': 3, 'circle-stroke-color': '#fff' } });
+  map.addLayer({ id: 'cluster-n', type: 'symbol', source: 'areas', filter: ['has', 'point_count'],
+    layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Open Sans Semibold'], 'text-size': 13, 'text-allow-overlap': true },
+    paint: { 'text-color': '#fff' } });
+  map.addLayer({ id: 'areas-pt', type: 'circle', source: 'areas', maxzoom: 11.5, filter: ['!', ['has', 'point_count']],
+    paint: { 'circle-color': ['case', ['==', ['get', 'alp'], 1], '#d71920', '#00a9b0'], 'circle-radius': ['interpolate', ['linear'], ['get', 'km'], 0, 6, 100, 10, 300, 13],
+      'circle-stroke-width': 2.5, 'circle-stroke-color': '#fff' } });
+  map.addLayer({ id: 'areas-label', type: 'symbol', source: 'areas', maxzoom: 11.5, filter: ['all', ['!', ['has', 'point_count']], ['!=', ['get', 'name'], 'Sans nom']],
+    layout: { 'text-field': ['get', 'name'], 'text-font': ['Open Sans Semibold'], 'text-size': 13, 'text-offset': [0, 1.3], 'text-anchor': 'top',
+      'text-max-width': 10, 'symbol-sort-key': ['-', 0, ['get', 'km']] },
+    paint: { 'text-color': '#111', 'text-halo-color': '#fff', 'text-halo-width': 1.8 } });
+  applyFilters();
+}
+
+function applyFilters() {
+  const solid = [...visible].filter(c => c !== 'lift' && !CATS[c].dash);
+  const dash = [...visible].filter(c => c !== 'lift' && CATS[c].dash);
+  map.setFilter('runs-solid', ['in', ['get', 'c'], ['literal', solid]]);
+  map.setFilter('runs-dash', ['in', ['get', 'c'], ['literal', dash]]);
+  map.setFilter('run-labels', ['in', ['get', 'c'], ['literal', [...visible]]]);
+  const lv = visible.has('lift') ? 'visible' : 'none';
+  ['lifts', 'lifts-case', 'lift-labels'].forEach(id => map.setLayoutProperty(id, 'visibility', lv));
+  $('#legend').innerHTML = DIFF_ROWS.slice(1, 4).concat([['freeride', 'Itinéraire'], ['lift', 'Remontée']])
+    .filter(([k]) => visible.has(k))
+    .map(([k, l]) => `<span><i style="background:${CATS[k].color}"></i>${l}</span>`).join('');
+  store.set('visible', [...visible]);
+}
+
+function highlight(pts) {
+  map.getSource('hl')?.setData({ type: 'FeatureCollection', features: pts ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line(pts) } }] : [] });
+}
+
+// ---------- Caméra ----------
+const sheetPad = () => ({ top: 80, left: 40, right: 70, bottom: Math.round(innerHeight * 0.46) });
+function flyToPts(pts) {
+  if (!pts || pts.length < 2) return;
+  const a = pts[0], b = pts[pts.length - 1];
+  const low = a[2] <= b[2] ? a : b, high = a[2] <= b[2] ? b : a;
+  const br = bearing(low, high);
+  const cam = map.cameraForBounds(boundsOf(pts), { padding: sheetPad(), bearing: br });
+  if (!cam) return;
+  map.flyTo({ center: cam.center, zoom: Math.min(cam.zoom - 0.4, 15), bearing: br, pitch: is3d ? 62 : 0, duration: 1800, essential: true });
+}
+function flyToArea(a) {
+  const s = Math.min(Math.max(a.span || 3000, 2500), 30000) / 2;
+  const dLat = s / 111320, dLon = s / (111320 * Math.cos(a.lat * Math.PI / 180));
+  const cam = map.cameraForBounds([[a.lon - dLon, a.lat - dLat], [a.lon + dLon, a.lat + dLat]], { padding: sheetPad() });
+  map.flyTo({ center: cam ? cam.center : [a.lon, a.lat], zoom: cam ? Math.min(Math.max(cam.zoom + 0.4, 11.6), 14) : 12.5, pitch: is3d ? 50 : 0, bearing: 0, duration: 1900, essential: true });
+}
+
+// ---------- Fiche (feuille du bas) ----------
+const sheet = $('#sheet'), body = $('#shBody');
+let stack = [];
+function setSheet(s) { sheet.dataset.s = s; }
+function show(view, replace) {
+  if (replace) stack = [];
+  stack.push(view);
+  render();
+  if (sheet.dataset.s === 'closed') setSheet('peek');
+}
+function render() {
+  const v = stack[stack.length - 1];
+  if (!v) return;
+  $('#shBack').hidden = stack.length < 2;
+  body.innerHTML = v.html();
+  body.scrollTop = 0;
+  v.after && v.after();
+  highlight(v.pts || null);
+}
+function back() { if (stack.length > 1) { stack.pop(); render(); return true; } return false; }
+function closeSheet() { stack = []; setSheet('closed'); highlight(null); }
+$('#shBack').onclick = back;
+$('#shClose').onclick = closeSheet;
+{ // glisser la poignée
+  let y0 = null, t0 = 0, base = 0;
+  const g = $('#grab');
+  g.addEventListener('pointerdown', e => { y0 = e.clientY; t0 = Date.now(); base = sheet.getBoundingClientRect().top; sheet.classList.add('drag'); g.setPointerCapture(e.pointerId); });
+  g.addEventListener('pointermove', e => { if (y0 == null) return; const top = Math.max(innerHeight * 0.08, base + e.clientY - y0); sheet.style.transform = `translateY(${top - innerHeight * 0.08}px)`; });
+  const end = e => {
+    if (y0 == null) return;
+    const dy = e.clientY - y0, quick = Date.now() - t0 < 250;
+    sheet.classList.remove('drag'); sheet.style.transform = ''; y0 = null;
+    const s = sheet.dataset.s;
+    if (Math.abs(dy) < 6) setSheet(s === 'full' ? 'peek' : 'full');
+    else if (dy < 0) setSheet('full');
+    else if (s === 'full' && !(quick && dy > 200) && dy < innerHeight * 0.4) setSheet('peek');
+    else closeSheet();
+  };
+  g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
+}
+
+const tile = (l, v) => `<div class="tile"><small>${esc(l)}</small><b>${esc(v)}</b></div>`;
+const infoRows = rows => rows.filter(r => r[1] != null).length
+  ? `<div class="info">${rows.filter(r => r[1] != null).map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>` : '';
+const badge = (cat, txt, big) => `<span class="badge" style="background:${cat === 'lift' ? CATS.lift.color : CATS[cat].color}${big ? ';width:44px;height:44px;font-size:14px' : ''}">${esc((txt || '').slice(0, 4))}</span>`;
+
+function areaView(a, tab = 0) {
+  const runs = (runsByArea[a.id] || []).map(i => D.runs[i]);
+  const lifts = (liftsByArea[a.id] || []).map(i => D.lifts[i]).filter(liftOk);
+  const order = Object.keys(CATS);
+  runs.sort((x, y) => (order.indexOf(x.cat) - order.indexOf(y.cat)) || runTitle(x).localeCompare(runTitle(y), 'fr', { numeric: true }));
+  lifts.sort((x, y) => liftTitle(x).localeCompare(liftTitle(y), 'fr', { numeric: true }));
+  const rows = DIFF_ROWS.map(([k, l]) => [k, l, a.runs['downhill:' + k] || (k === 'expert' ? a.runs['downhill:extreme'] : null)]).filter(r => r[2]);
+  const maxKm = Math.max(0.01, ...rows.map(r => r[2].km));
+  let q = '';
+  const v = {
+    html: () => `
+      <h2>${esc(a.name)}</h2><p class="sub">${esc(a.sub)}</p>
+      <div class="btns"><button class="btn" data-act="fly">Vue 3D</button>${a.web ? `<a class="btn alt" href="${esc(a.web)}" target="_blank" rel="noopener">Site web</a>` : ''}</div>
+      <div class="grid">${tile('Pistes alpines', fkm(a.dk))}${tile('Remontées', a.liftCount)}${tile('Altitude', `${falt(a.minE)} – ${falt(a.maxE)}`)}${a.nk > 0 ? tile('Ski de fond', fkm(a.nk)) : tile('Dénivelé', falt((a.maxE || 0) - (a.minE || 0)))}</div>
+      ${rows.map(([k, l, s]) => `<div class="dbar"><span class="dot" style="background:${CATS[k].color}"></span><span>${l}</span><span class="tr"><i style="width:${Math.max(3, s.km / maxKm * 100)}%;background:${CATS[k].color}"></i></span><small>${s.n} · ${fkm(s.km)}</small></div>`).join('')}
+      <div class="seg"><button data-tab="0" class="${tab === 0 ? 'on' : ''}">Pistes (${runs.length})</button><button data-tab="1" class="${tab === 1 ? 'on' : ''}">Remontées (${lifts.length})</button></div>
+      <input class="field" id="aq" type="search" placeholder="Filtrer par nom ou numéro" value="${esc(q)}">
+      <div id="alist"></div>
+      <p class="note">Données : © contributeurs OpenStreetMap, via OpenSkiMap.</p>`,
+    after: () => {
+      const list = () => {
+        const f = q.toLowerCase();
+        const html = tab === 0
+          ? runs.filter(r => !f || runTitle(r).toLowerCase().includes(f)).map(r => `<button class="row" data-run="${r.i}">${badge(r.cat, r.ref)}<span class="t"><b>${esc(runTitle(r))}</b><small>${fm(r.len)} · ${drop(r)} m de dénivelé</small></span>›</button>`).join('')
+          : lifts.filter(l => !f || liftTitle(l).toLowerCase().includes(f)).map(l => `<button class="row" data-lift="${l.i}"><span class="badge" style="background:${CATS.lift.color};color:#111">▲</span><span class="t"><b>${esc(liftTitle(l))}</b><small>${esc(liftKind(l))} · ${fm(l.len)} · +${drop(l)} m</small></span>›</button>`).join('');
+        $('#alist').innerHTML = html || '<p class="empty">Rien à afficher</p>';
+      };
+      list();
+      $('#aq').oninput = e => { q = e.target.value; list(); };
+    },
+    fly: () => flyToArea(a),
+    tab: t => { tab = t; }
+  };
+  return v;
+}
+
+function runView(r) {
+  const prof = profile(r.pts);
+  const total = prof.length ? prof[prof.length - 1][0] : r.len;
+  const area = r.areas.map(id => areaById[id]).find(Boolean);
+  const col = CATS[r.cat].color;
+  return {
+    pts: r.pts,
+    html: () => `
+      <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">${badge(r.cat, r.ref, true)}
+        <div><h2>${esc(runTitle(r))}</h2><p class="sub" style="margin:0">${esc([CATS[r.cat].label, area && area.name].filter(Boolean).join(' · '))}</p></div></div>
+      <div class="btns"><button class="btn" data-act="fly" style="background:${r.cat === 'advanced' ? '#444' : col}">Voir la piste en 3D</button></div>
+      <div class="grid">${tile('Longueur', fm(r.len))}${tile('Dénivelé', drop(r) + ' m')}${tile('Pente moyenne', Math.round(total > 0 ? drop(r) / total * 100 : 0) + ' %')}${tile('Pente max', Math.round(maxSlope(prof)) + ' %')}${tile('Départ', falt(r.top))}${tile('Arrivée', falt(r.bottom))}</div>
+      ${prof.length > 1 ? `<strong>Profil</strong><div class="prof" id="prof"></div>` : ''}
+      ${infoRows([['Type', CATS[r.cat].label], ['Préparation', GROOM[r.groom] || r.groom], ['Éclairée la nuit', yesno(r.lit)], ['Enneigement artificiel', yesno(r.snow)]])}
+      <p class="note">Altitudes issues d'un modèle de terrain : elles peuvent différer de quelques mètres du balisage officiel. Données © OpenStreetMap / OpenSkiMap.</p>`,
+    after: () => { if (prof.length > 1) drawProfile($('#prof'), prof, r.cat === 'advanced' ? '#666' : col); },
+    fly: () => flyToPts(r.pts)
+  };
+}
+
+function drawProfile(el, prof, col) {
+  const W = el.clientWidth || 320, H = el.clientHeight || 180, L = 44, B = 22, T = 8, R = 8;
+  const zs = prof.map(p => p[1]), lo = Math.min(...zs) - 20, hi = Math.max(Math.max(...zs) + 20, lo + 60), dx = prof[prof.length - 1][0] || 1;
+  const X = d => L + d / dx * (W - L - R), Y = z => T + (1 - (z - lo) / (hi - lo)) * (H - T - B);
+  const path = prof.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
+  const ticks = [lo + 20, (lo + hi) / 2, hi - 20].map(Math.round);
+  const xt = [0, dx / 2, dx];
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".5"/><stop offset="1" stop-color="${col}" stop-opacity=".04"/></linearGradient></defs>
+    ${ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}" stroke="currentColor" stroke-opacity=".12"/><text x="${L - 6}" y="${Y(t) + 4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${t}</text>`).join('')}
+    ${xt.map(d => `<text x="${X(d)}" y="${H - 6}" text-anchor="${d === 0 ? 'start' : d === dx ? 'end' : 'middle'}" font-size="11" fill="currentColor" opacity=".6">${(d / 1000).toFixed(1).replace('.', ',')} km</text>`).join('')}
+    <path d="${path}L${X(dx)} ${H - B}L${L} ${H - B}Z" fill="url(#pg)"/><path d="${path}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+}
+
+function liftView(l) {
+  const area = l.areas.map(id => areaById[id]).find(Boolean);
+  const tiles = [tile('Longueur', fm(l.len)), tile('Dénivelé', '+' + drop(l) + ' m'), tile('Gare aval', falt(l.bottom)), tile('Gare amont', falt(l.top))];
+  if (l.dur > 0) tiles.push(tile('Durée du trajet', fdur(l.dur)), tile('Vitesse moyenne', (l.len / l.dur).toFixed(1).replace('.', ',') + ' m/s'));
+  if (l.cap) tiles.push(tile('Débit', l.cap + ' pers./h'));
+  if (l.occ) tiles.push(tile('Places', l.occ));
+  return {
+    pts: l.pts,
+    html: () => `
+      <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><span class="badge" style="width:44px;height:44px;background:${CATS.lift.color};color:#111;font-size:18px">▲</span>
+        <div><h2>${esc(liftTitle(l))}</h2><p class="sub" style="margin:0">${esc([liftKind(l), area && area.name].filter(Boolean).join(' · '))}</p></div></div>
+      <div class="btns"><button class="btn" data-act="fly" style="background:#e08a00">Voir en 3D</button></div>
+      <div class="grid">${tiles.join('')}</div>
+      ${infoRows([['Chauffé', yesno(l.heat)], ['Bulle de protection', yesno(l.bubble)]])}
+      <p class="note">Débit, durée et places sont saisis par la communauté OpenStreetMap et peuvent manquer.</p>`,
+    fly: () => flyToPts(l.pts)
+  };
+}
+
+body.addEventListener('click', e => {
+  const t = e.target.closest('[data-act],[data-run],[data-lift],[data-tab]');
+  if (!t) return;
+  const v = stack[stack.length - 1];
+  if (t.dataset.act === 'fly') { v.fly(); setSheet('peek'); }
+  else if (t.dataset.tab) { v.tab(+t.dataset.tab); render(); }
+  else if (t.dataset.run) { const r = D.runs[+t.dataset.run]; show(runView(r)); flyToPts(r.pts); setSheet('peek'); }
+  else if (t.dataset.lift) { const l = D.lifts[+t.dataset.lift]; show(liftView(l)); flyToPts(l.pts); setSheet('peek'); }
+});
+
+function openArea(a) { show(areaView(a), true); setSheet('peek'); flyToArea(a); }
+
+// ---------- Toucher la carte ----------
+function segDist(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+  const t = l2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)) : 0;
+  return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+}
+map.on('click', e => {
+  if (!D) return;
+  const p = e.point, bb = [[p.x - 18, p.y - 18], [p.x + 18, p.y + 18]];
+  const pin = map.queryRenderedFeatures(bb, { layers: ['clusters', 'areas-pt', 'areas-label'] });
+  if (pin.length) {
+    const f = pin[0];
+    if (f.properties.cluster) {
+      map.getSource('areas').getClusterExpansionZoom(f.properties.cluster_id)
+        .then(z => map.easeTo({ center: f.geometry.coordinates, zoom: z + 0.6 }));
+    } else if (areaById[f.properties.id]) openArea(areaById[f.properties.id]);
+    return;
+  }
+  const hits = map.queryRenderedFeatures(bb, { layers: ['runs-solid', 'runs-dash', 'lifts'] });
+  let best = null;
+  for (const f of hits) {
+    const isLift = f.layer.id === 'lifts';
+    const obj = isLift ? D.lifts[f.properties.i] : D.runs[f.properties.i];
+    const sp = obj.pts.map(q => map.project([q[1], q[0]]));
+    let d = Infinity;
+    for (let i = 0; i < sp.length - 1; i++) d = Math.min(d, segDist(p, sp[i], sp[i + 1]));
+    if (!best || d < best.d) best = { d, isLift, obj };
+  }
+  if (best) show(best.isLift ? liftView(best.obj) : runView(best.obj), true);
+});
+map.on('mouseenter', 'clusters', () => (map.getCanvas().style.cursor = 'pointer'));
+
+// ---------- Recherche ----------
+const openPanel = id => { $('#' + id).classList.add('open'); };
+const closePanel = id => { $('#' + id).classList.remove('open'); };
+document.querySelectorAll('[data-close]').forEach(b => (b.onclick = () => closePanel(b.dataset.close)));
+function renderResults() {
+  const q = $('#q').value.trim().toLowerCase(), reg = $('#region').value, s = $('#sort').value;
+  let list = areas.filter(a => (!reg || a.region === reg) && (!q || (a.name + ' ' + a.sub).toLowerCase().includes(q)));
+  if (s === 'alt') list = list.slice().sort((x, y) => (y.maxE || 0) - (x.maxE || 0));
+  if (s === 'az') list = list.slice().sort((x, y) => x.name.localeCompare(y.name, 'fr'));
+  const dots = a => ['easy', 'intermediate', 'advanced'].map(k => a.runs['downhill:' + k] ? `<span><i style="background:${CATS[k].color}"></i>${a.runs['downhill:' + k].n}</span>` : '').join('');
+  $('#results').innerHTML = `<div class="count">${list.length} stations</div>` + list.map(a => `
+    <button class="row" data-area="${esc(a.id)}">
+      <span class="ar-ic" style="background:${a.dk > 0 ? '#d71920' : '#00a9b0'}"><svg class="ic" viewBox="0 0 24 24"><path d="M3 20 10 8l4 6 3-4 4 10z"/></svg></span>
+      <span class="t"><b>${esc(a.name)}</b><small>${esc(a.sub)}</small><span class="mini">${dots(a)}</span></span>
+      <span class="ar-r"><b>${a.dk > 0 ? fkm(a.dk) : fkm(a.nk)}</b>${a.liftCount} remontées<br>↑ ${falt(a.maxE)}</span>
+    </button>`).join('');
+}
+$('#results').addEventListener('click', e => {
+  const b = e.target.closest('[data-area]');
+  if (!b) return;
+  closePanel('searchPanel');
+  openArea(areaById[b.dataset.area]);
+});
+['q', 'region', 'sort'].forEach(id => $('#' + id).addEventListener('input', renderResults));
+$('#openSearch').onclick = () => { renderResults(); openPanel('searchPanel'); };
+
+// ---------- Filtres et fonds ----------
+function renderFilters() {
+  const tog = c => `<div class="tog"><span class="sw" style="background:${CATS[c].color}"></span><label for="f-${c}">${CATS[c].label}</label><input type="checkbox" id="f-${c}" data-cat="${c}" ${visible.has(c) ? 'checked' : ''}></div>`;
+  const bases = [['sat', 'Satellite'], ['winter', 'Carte d’hiver'], ['summer', 'Carte']];
+  $('#filters').innerHTML = `
+    <p class="sec">Fond de carte</p><div class="choice">${bases.map(([k, l]) => `<button data-base="${k}" class="${baseStyle === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <p class="sec">Ski alpin</p>${ALPINE.map(tog).join('')}
+    <p class="sec">Autres</p>${OTHER.map(tog).join('')}
+    <div class="btns" style="margin-top:16px"><button class="btn alt" data-all="1">Tout afficher</button><button class="btn alt" data-all="0">Par défaut</button></div>
+    <p class="note">Touche une piste ou une remontée pour voir sa fiche. À deux doigts : glisse vers le haut pour incliner la carte, tourne pour pivoter.</p>`;
+}
+$('#filters').addEventListener('change', e => {
+  const c = e.target.dataset.cat; if (!c) return;
+  e.target.checked ? visible.add(c) : visible.delete(c);
+  applyFilters();
+});
+$('#filters').addEventListener('click', e => {
+  const b = e.target.closest('[data-base],[data-all]'); if (!b) return;
+  if (b.dataset.base) { baseStyle = b.dataset.base; store.set('base', baseStyle); applyBase(); }
+  else { visible = new Set(b.dataset.all === '1' ? Object.keys(CATS) : DEFAULT_VISIBLE); applyFilters(); }
+  renderFilters();
+});
+$('#btnFilters').onclick = () => { renderFilters(); openPanel('filterPanel'); };
+$('#btnStyle').onclick = () => {
+  const order = ['sat', 'winter', 'summer'];
+  baseStyle = order[(order.indexOf(baseStyle) + 1) % order.length];
+  store.set('base', baseStyle); applyBase();
+  toast({ sat: 'Satellite', winter: 'Carte d’hiver', summer: 'Carte' }[baseStyle]);
+};
+$('#btn3d').onclick = () => set3d(!is3d);
+$('#btnHome').onclick = () => map.flyTo({ ...SWISS, duration: 1500 });
+
+let meMarker = null;
+$('#btnLocate').onclick = () => {
+  if (!navigator.geolocation) return toast('Position indisponible');
+  toast('Recherche de ta position…');
+  navigator.geolocation.getCurrentPosition(pos => {
+    const ll = [pos.coords.longitude, pos.coords.latitude];
+    if (!meMarker) { const el = document.createElement('div'); el.className = 'me'; meMarker = new maplibregl.Marker({ element: el }); }
+    meMarker.setLngLat(ll).addTo(map);
+    map.flyTo({ center: ll, zoom: 14, pitch: is3d ? 55 : 0, duration: 1600 });
+  }, () => toast('Position refusée ou introuvable'), { enableHighAccuracy: true, timeout: 15000 });
+};
+
+let toastEl = null, toastT = 0;
+function toast(msg) {
+  if (!toastEl) { toastEl = document.createElement('div'); toastEl.style.cssText = 'position:fixed;left:50%;top:72px;transform:translateX(-50%);z-index:30;background:rgba(20,22,26,.88);color:#fff;padding:8px 14px;border-radius:16px;font-size:14px;transition:opacity .3s;pointer-events:none'; document.body.appendChild(toastEl); }
+  toastEl.textContent = msg; toastEl.style.opacity = 1;
+  clearTimeout(toastT); toastT = setTimeout(() => (toastEl.style.opacity = 0), 1800);
+}
+
+// ---------- Bouton retour Android ----------
+window.appBack = () => {
+  for (const id of ['searchPanel', 'filterPanel']) if ($('#' + id).classList.contains('open')) { closePanel(id); return true; }
+  if (back()) return true;
+  if (sheet.dataset.s !== 'closed') { closeSheet(); return true; }
+  return false;
+};
+
+// ---------- Démarrage ----------
+const mapReady = new Promise(r => map.on('load', r));
+Promise.all([loadData(), mapReady]).then(() => {
+  applyBase();
+  addDataLayers();
+  $('#loading').remove();
+  $('#openSearch').disabled = false;
+  const regions = [...new Set(areas.map(a => a.region).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'fr'));
+  $('#region').insertAdjacentHTML('beforeend', regions.map(r => `<option>${esc(r)}</option>`).join(''));
+  map.easeTo({ pitch: 45, duration: 1200 });
+}).catch(err => {
+  $('#loading').innerHTML = `<div><strong>Erreur de chargement</strong><p>${esc(err && err.message)}</p></div>`;
+});
+}
