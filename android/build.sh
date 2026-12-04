@@ -9,7 +9,7 @@ cd "$(dirname "$0")"
 rm -rf out && mkdir -p out/classes
 "$BT/aapt2" compile --dir res -o out/res.zip
 "$BT/aapt2" link -o out/base.apk -I "$JAR" --manifest AndroidManifest.xml out/res.zip -A assets \
-  -0 json -0 pbf -0 js --min-sdk-version 26 --target-sdk-version 34 --version-code 1 --version-name 1.0
+  -0 json -0 pbf -0 js --min-sdk-version 26 --target-sdk-version 34 --replace-version --version-code "${VERSION_CODE:-1}" --version-name "${VERSION_NAME:-1.0}"
 javac -source 8 -target 8 -bootclasspath "$JAR" -d out/classes $(find src -name '*.java')
 "$BT/d8" --release --min-api 26 --lib "$JAR" --output out $(find out/classes -name '*.class')
 (cd out && zip -q base.apk classes.dex)
