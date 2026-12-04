@@ -1,0 +1,26 @@
+# Compilation
+build/
+out/
+android/out/
+Payload/
+DerivedData/
+*.ipa
+*.apk
+*.dSYM.zip
+
+# Clés de signature : ne jamais les publier
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+keystore-base64.txt
+
+# Données brutes téléchargées par update_data.py
+data/
+*.geojson
+
+# Xcode et systèmes
+xcuserdata/
+*.xcuserstate
+.DS_Store
+Thumbs.db

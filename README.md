@@ -31,7 +31,7 @@ Toutes les versions sont dans les [Releases](https://github.com/Zmaxika-ux/SkiSu
 
 ### iPhone (SwiftUI + MapKit) : dossier racine
 
-- **Sans Mac** : chaque modification du dépôt lance automatiquement le build GitHub Actions (onglet **Actions**). Quand il est vert ✅, télécharge `SkiSuisse-ipa` dans **Artifacts**.
+- **Sans Mac** : chaque modification du dépôt lance automatiquement le build GitHub Actions (onglet **Actions**), qui compile l'`.ipa` et l'`.apk`. Quand il est vert ✅, télécharge-les dans **Artifacts**.
 - **Avec un Mac** (Xcode 16 ou plus) : ouvre `SkiSuisse.xcodeproj`, choisis ton Team et un Bundle Identifier unique dans *Signing & Capabilities*, branche l'iPhone et clique sur ▶︎. Ou lance `./make_ipa.sh` pour obtenir un `.ipa` non signé, à installer avec AltStore.
 
 ### Android (WebView + MapLibre GL JS) : dossier `android/`
@@ -42,6 +42,14 @@ ANDROID_HOME=~/Android/Sdk ./build.sh
 ```
 
 Il faut un JDK 17 ou plus récent, plus les build-tools 35 et la plateforme android-35 du SDK Android. Pour tester l'interface dans un navigateur : `cd android/assets && python3 -m http.server`.
+
+### Publier une nouvelle version
+
+1. **Releases** → **Draft a new release** → **Choose a tag** → tape par exemple `v0.2.0` → **Create new tag**.
+2. Écris les notes de version, puis **Publish release**.
+3. GitHub Actions compile l'iPhone et l'Android (environ 6 min) et ajoute tout seul `SkiSuisse.ipa` et `SkiSuisse.apk` à la release.
+
+La signature Android utilise les secrets `ANDROID_KEYSTORE_BASE64` et `ANDROID_KEYSTORE_PASSWORD` du dépôt (Settings → Secrets and variables → Actions). Sans eux, l'APK est signé avec une clé temporaire et ne peut pas remplacer une version déjà installée.
 
 ### Mettre à jour les données des pistes
 
@@ -67,7 +75,7 @@ Le fichier mondial `runs.geojson` pèse environ 850 Mo. Les données actuelles d
 | `android/src/…/MainActivity.java` | Activité Android, WebView, position |
 | `android/assets/app.js` | Carte MapLibre 3D, fiches, recherche (Android) |
 | `update_data.py` | Extraction des données suisses depuis OpenSkiMap |
-| `.github/workflows/build-ipa.yml` | Build automatique de l'`.ipa` |
+| `.github/workflows/main.yml` | Build automatique iPhone et Android, publication des releases |
 
 ## 📜 Crédits et licences
 
@@ -75,3 +83,7 @@ Le fichier mondial `runs.geojson` pèse environ 850 Mo. Les données actuelles d
 - Fonds de carte Android : © [swisstopo](https://www.swisstopo.admin.ch) ; imagerie hors de Suisse : Esri, Maxar, Earthstar Geographics
 - Relief Android : Mapzen / AWS Terrain Tiles ; carte iPhone : Apple Plans
 - [MapLibre GL JS](https://maplibre.org) (BSD-3) ; police Open Sans (OFL)
+
+## ⚖️ Licence
+
+Le code est sous [licence MIT](LICENSE). Les données des pistes (`swiss_ski.json`) restent sous licence [ODbL](https://opendatacommons.org/licenses/odbl/) © contributeurs OpenStreetMap.
