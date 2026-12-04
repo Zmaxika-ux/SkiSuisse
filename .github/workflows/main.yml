@@ -1,0 +1,12 @@
+name: Construire l'IPA
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash make_ipa.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SkiSuisse-ipa
+          path: SkiSuisse.ipa
