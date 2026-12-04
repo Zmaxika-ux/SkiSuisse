@@ -2,6 +2,8 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Pour la recherche : sans accents, majuscules ni ponctuation (« Crans-Montana » → « crans montana »).
+const norm = s => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -258,20 +260,21 @@ let stack = [];
 function setSheet(s) { sheet.dataset.s = s; }
 function show(view, replace) {
   if (replace) stack = [];
+  else if (stack.length) stack[stack.length - 1].scroll = body.scrollTop;
   stack.push(view);
   render();
   if (sheet.dataset.s === 'closed') setSheet('peek');
 }
-function render() {
+function render(scroll = 0) {
   const v = stack[stack.length - 1];
   if (!v) return;
   $('#shBack').hidden = stack.length < 2;
   body.innerHTML = v.html();
-  body.scrollTop = 0;
   v.after && v.after();
+  body.scrollTop = scroll;
   highlight(v.pts || null);
 }
-function back() { if (stack.length > 1) { stack.pop(); render(); return true; } return false; }
+function back() { if (stack.length > 1) { stack.pop(); render(stack[stack.length - 1].scroll); return true; } return false; }
 function closeSheet() { stack = []; setSheet('closed'); highlight(null); }
 $('#shBack').onclick = back;
 $('#shClose').onclick = closeSheet;
@@ -319,10 +322,10 @@ function areaView(a, tab = 0) {
       <p class="note">Données : © contributeurs OpenStreetMap, via OpenSkiMap.</p>`,
     after: () => {
       const list = () => {
-        const f = q.toLowerCase();
+        const f = norm(q);
         const html = tab === 0
-          ? runs.filter(r => !f || runTitle(r).toLowerCase().includes(f)).map(r => `<button class="row" data-run="${r.i}">${badge(r.cat, r.ref)}<span class="t"><b>${esc(runTitle(r))}</b><small>${fm(r.len)} · ${drop(r)} m de dénivelé</small></span>›</button>`).join('')
-          : lifts.filter(l => !f || liftTitle(l).toLowerCase().includes(f)).map(l => `<button class="row" data-lift="${l.i}"><span class="badge" style="background:${CATS.lift.color};color:#111">▲</span><span class="t"><b>${esc(liftTitle(l))}</b><small>${esc(liftKind(l))} · ${fm(l.len)} · +${drop(l)} m</small></span>›</button>`).join('');
+          ? runs.filter(r => !f || norm(runTitle(r)).includes(f)).map(r => `<button class="row" data-run="${r.i}">${badge(r.cat, r.ref)}<span class="t"><b>${esc(runTitle(r))}</b><small>${fm(r.len)} · ${drop(r)} m de dénivelé</small></span>›</button>`).join('')
+          : lifts.filter(l => !f || norm(liftTitle(l)).includes(f)).map(l => `<button class="row" data-lift="${l.i}"><span class="badge" style="background:${CATS.lift.color};color:#111">▲</span><span class="t"><b>${esc(liftTitle(l))}</b><small>${esc(liftKind(l))} · ${fm(l.len)} · +${drop(l)} m</small></span>›</button>`).join('');
         $('#alist').innerHTML = html || '<p class="empty">Rien à afficher</p>';
       };
       list();
@@ -435,8 +438,8 @@ const openPanel = id => { $('#' + id).classList.add('open'); };
 const closePanel = id => { $('#' + id).classList.remove('open'); };
 document.querySelectorAll('[data-close]').forEach(b => (b.onclick = () => closePanel(b.dataset.close)));
 function renderResults() {
-  const q = $('#q').value.trim().toLowerCase(), reg = $('#region').value, s = $('#sort').value;
-  let list = areas.filter(a => (!reg || a.region === reg) && (!q || (a.name + ' ' + a.sub).toLowerCase().includes(q)));
+  const q = norm($('#q').value), reg = $('#region').value, s = $('#sort').value;
+  let list = areas.filter(a => (!reg || a.region === reg) && (!q || norm(a.name + ' ' + a.sub).includes(q)));
   if (s === 'alt') list = list.slice().sort((x, y) => (y.maxE || 0) - (x.maxE || 0));
   if (s === 'az') list = list.slice().sort((x, y) => x.name.localeCompare(y.name, 'fr'));
   const dots = a => ['easy', 'intermediate', 'advanced'].map(k => a.runs['downhill:' + k] ? `<span><i style="background:${CATS[k].color}"></i>${a.runs['downhill:' + k].n}</span>` : '').join('');
