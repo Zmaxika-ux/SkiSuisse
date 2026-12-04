@@ -1,71 +1,79 @@
-# Ski Suisse — carte 3D des pistes
+# 🏔️ Ski Suisse : carte 3D des pistes de ski suisses
 
-App iPhone (SwiftUI + MapKit) : relief 3D satellite de toute la Suisse, avec les pistes et les remontées de toutes les stations.
+**Toutes les pistes et remontées mécaniques de Suisse sur une carte 3D en relief, pour iPhone et Android.**
 
-- 487 stations, ~12 000 pistes (alpin, fond, luge, rando) et ~2 800 remontées, **intégrées dans l'app : ça marche sans réseau pour les données** (la carte satellite, elle, a besoin d'internet)
-- Pistes colorées selon le balisage suisse (bleue / rouge / noire / itinéraire), remontées en jaune pointillé
-- Touche une piste → fiche : longueur, dénivelé, pente moyenne et max, altitude de départ et d'arrivée, profil, damage, éclairage, enneigement artificiel
-- Touche une remontée → type, débit, durée, vitesse, places, gares aval et amont
-- Fiche station : km par couleur, nombre de remontées, altitudes, liste de toutes les pistes et remontées
-- Recherche par nom ou par canton, tri par km ou altitude, filtres par couleur
-- Fonds : satellite 3D, satellite + noms, plan 3D
+487 stations, environ 12 000 pistes et 2 800 remontées : Zermatt, Verbier, Laax, Davos, Saas-Fee, St. Moritz, les 4 Vallées… Touche une piste pour voir sa longueur, son dénivelé, sa pente et son profil.
 
-Demande **iOS 17 minimum** et **Xcode 16 minimum** (sur un Mac).
+![Aperçu de l'app Ski Suisse](docs/apercu.png)
 
-## Option 0 : sans Mac, avec GitHub (gratuit)
+## 📲 Télécharger
 
-Un Mac dans le cloud de GitHub compile l'app pour toi.
+| Plateforme | Fichier | Installation |
+|---|---|---|
+| **Android** (8 et plus) | [SkiSuisse.apk](https://github.com/Zmaxika-ux/SkiSuisse/releases/latest/download/SkiSuisse.apk) | Ouvre le fichier sur ton téléphone, autorise « applis inconnues », puis « Installer quand même » |
+| **iPhone** (iOS 17 et plus) | [SkiSuisse.ipa](https://github.com/Zmaxika-ux/SkiSuisse/releases/latest/download/SkiSuisse.ipa) | Avec [AltStore](https://altstore.io) : My Apps → **+** → choisis le fichier |
 
-1. Crée un compte sur github.com, puis un **nouveau dépôt public** (les Mac de GitHub sont gratuits sur les dépôts publics).
-2. « uploading an existing file » → glisse **tout le contenu** de ce dossier (y compris le dossier `.github`) → Commit.
-3. Onglet **Actions** : le build « Construire l'IPA » démarre tout seul (environ 5 min).
-4. Quand il est vert ✅, clique dessus → en bas, **Artifacts** → télécharge `SkiSuisse-ipa` (un zip qui contient `SkiSuisse.ipa`).
-5. Installe l'ipa avec AltServer pour Windows et AltStore (voir l'option B, étapes 2 à 4).
+Toutes les versions sont dans les [Releases](https://github.com/Zmaxika-ux/SkiSuisse/releases).
 
-Si le build est rouge ❌, ouvre-le et copie le message d'erreur.
+## ✨ Fonctionnalités
 
-## Option A : installer directement depuis Xcode (le plus simple)
+- **Carte 3D en relief** de toute la Suisse : incline et tourne la carte à deux doigts
+- **Pistes colorées selon le balisage suisse** : bleue, rouge, noire, itinéraire (orange) ; remontées en jaune pointillé
+- **Fiche piste** : longueur, dénivelé, pente moyenne et maximale, altitudes de départ et d'arrivée, profil, damage, éclairage de nuit, enneigement artificiel
+- **Fiche remontée** : type (télésiège, télécabine, téléphérique…), débit, durée, vitesse, places, gares aval et amont
+- **Fiche station** : kilomètres par couleur, nombre de remontées, altitudes, liste de toutes les pistes et remontées
+- **Recherche** par nom ou par canton, tri par kilomètres ou par altitude
+- **Filtres** : pistes alpines par couleur, ski de fond, luge, randonnée
+- **Fonds de carte** : satellite (iPhone et Android) ; carte d'hiver et carte d'été swisstopo (Android)
+- **Données des pistes intégrées** : pas besoin de réseau pour les fiches (le fond de carte, lui, se charge par internet)
 
-1. Ouvre `SkiSuisse.xcodeproj` dans Xcode.
-2. Clique sur le projet **SkiSuisse**, puis sur la cible **SkiSuisse**, puis sur l'onglet **Signing & Capabilities** :
-   - **Team** : choisis ton identifiant Apple (« Personal Team »). Ajoute-le d'abord dans Xcode → Settings → Accounts si besoin.
-   - **Bundle Identifier** : mets un nom unique à toi, par ex. `ch.tonprenom.skisuisse`.
-3. Branche l'iPhone 16 en USB et choisis-le en haut de la fenêtre Xcode.
-4. Clique sur ▶︎ (Cmd + R).
-5. Sur l'iPhone, la première fois :
-   - Réglages → Confidentialité et sécurité → **Mode développeur** → activer, puis redémarrer.
-   - Réglages → Général → **VPN et gestion de l'appareil** → faire confiance à ton profil développeur.
+## 🛠️ Compiler soi-même
 
-L'app « Ski Suisse » apparaît sur l'écran d'accueil. Avec un compte Apple gratuit, elle expire au bout de 7 jours : il suffit de relancer ▶︎.
+### iPhone (SwiftUI + MapKit) : dossier racine
 
-## Option B : avec AltServer / AltStore
+- **Sans Mac** : chaque modification du dépôt lance automatiquement le build GitHub Actions (onglet **Actions**). Quand il est vert ✅, télécharge `SkiSuisse-ipa` dans **Artifacts**.
+- **Avec un Mac** (Xcode 16 ou plus) : ouvre `SkiSuisse.xcodeproj`, choisis ton Team et un Bundle Identifier unique dans *Signing & Capabilities*, branche l'iPhone et clique sur ▶︎. Ou lance `./make_ipa.sh` pour obtenir un `.ipa` non signé, à installer avec AltStore.
 
-1. Dans le Terminal, depuis ce dossier : `./make_ipa.sh`. Ça compile l'app sans signature et crée **SkiSuisse.ipa**.
-2. Envoie `SkiSuisse.ipa` sur l'iPhone (AirDrop ou app Fichiers).
-3. AltServer doit tourner sur l'ordinateur, avec l'iPhone sur le même Wi-Fi ou branché en USB.
-4. Ouvre **AltStore** → onglet **My Apps** → **+** → choisis `SkiSuisse.ipa`.
+### Android (WebView + MapLibre GL JS) : dossier `android/`
 
-AltStore signe l'app avec ton identifiant Apple et la rafraîchit tous les 7 jours.
+```bash
+cd android
+ANDROID_HOME=~/Android/Sdk ./build.sh
+```
 
-## Mettre à jour les données
+Il faut un JDK 17 ou plus récent, plus les build-tools 35 et la plateforme android-35 du SDK Android. Pour tester l'interface dans un navigateur : `cd android/assets && python3 -m http.server`.
 
-Les données proviennent d'OpenSkiMap (© contributeurs OpenStreetMap, licence ODbL) et datent du 4 décembre 2026. Pour les rafraîchir :
+### Mettre à jour les données des pistes
 
 ```bash
 mkdir data && cd data
 for f in ski_areas runs lifts; do curl -O https://tiles.openskimap.org/geojson/$f.geojson; done
-cd .. && python3 update_data.py data SkiSuisse/swiss_ski.json
+cd ..
+python3 update_data.py data SkiSuisse/swiss_ski.json
+cp SkiSuisse/swiss_ski.json android/assets/
 ```
 
-Ensuite recompile l'app. Attention : le fichier `runs.geojson` mondial pèse environ 850 Mo.
+Le fichier mondial `runs.geojson` pèse environ 850 Mo. Les données actuelles datent du 4 décembre 2026.
 
-## Fichiers
+## 📁 Structure
 
-| Fichier | Rôle |
+| Chemin | Rôle |
 |---|---|
-| `SkiMapView.swift` | Carte MKMapView 3D, dessin des pistes (un overlay par couleur, donc fluide), détection du toucher |
-| `SkiStore.swift` | Chargement des données, sélection, mouvements de caméra |
-| `DetailViews.swift` | Fiches station, piste (avec profil) et remontée |
-| `SearchViews.swift` | Recherche et filtres |
-| `Models.swift` | Modèles, couleurs, calculs de pente |
-| `swiss_ski.json` | Données suisses (8 Mo) |
+| `SkiSuisse/SkiMapView.swift` | Carte MapKit 3D, dessin des pistes, détection du toucher |
+| `SkiSuisse/SkiStore.swift` | Chargement des données, sélection, mouvements de caméra |
+| `SkiSuisse/DetailViews.swift` | Fiches station, piste (avec profil) et remontée |
+| `SkiSuisse/SearchViews.swift` | Recherche et filtres |
+| `SkiSuisse/Models.swift` | Modèles, couleurs, calculs de pente |
+| `android/src/…/MainActivity.java` | Activité Android, WebView, position |
+| `android/assets/app.js` | Carte MapLibre 3D, fiches, recherche (Android) |
+| `update_data.py` | Extraction des données suisses depuis OpenSkiMap |
+| `.github/workflows/build-ipa.yml` | Build automatique de l'`.ipa` |
+
+## 📜 Crédits et licences
+
+- Pistes et remontées : © contributeurs [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), via [OpenSkiMap](https://openskimap.org)
+- Fonds de carte Android : © [swisstopo](https://www.swisstopo.admin.ch) ; imagerie hors de Suisse : Esri, Maxar, Earthstar Geographics
+- Relief Android : Mapzen / AWS Terrain Tiles ; carte iPhone : Apple Plans
+- [MapLibre GL JS](https://maplibre.org) (BSD-3) ; police Open Sans (OFL)
+
+Les informations sont fournies à titre indicatif : fie-toi toujours au balisage et aux informations officielles de la station.
