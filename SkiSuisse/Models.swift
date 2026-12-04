@@ -313,6 +313,18 @@ func bearing(from a: CLLocationCoordinate2D, to b: CLLocationCoordinate2D) -> Do
     return (deg + 360).truncatingRemainder(dividingBy: 360)
 }
 
+// MARK: - Recherche
+
+extension String {
+    /// Sans accents, majuscules ni ponctuation : « Crans-Montana » devient « crans montana ».
+    var searchKey: String {
+        folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+    }
+}
+
 // MARK: - Formatage
 
 enum Fmt {

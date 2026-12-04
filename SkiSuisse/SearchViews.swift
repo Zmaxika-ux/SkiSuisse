@@ -12,12 +12,9 @@ struct SearchView: View {
     private var results: [SkiArea] {
         var list = store.areas
         if let region { list = list.filter { $0.region == region } }
-        if !query.isEmpty {
-            list = list.filter {
-                $0.name.localizedCaseInsensitiveContains(query)
-                    || ($0.locality ?? "").localizedCaseInsensitiveContains(query)
-                    || ($0.region ?? "").localizedCaseInsensitiveContains(query)
-            }
+        let key = query.searchKey
+        if !key.isEmpty {
+            list = list.filter { "\($0.name) \($0.subtitle)".searchKey.contains(key) }
         }
         switch sort {
         case 1: return list.sorted { ($0.maxE ?? 0) > ($1.maxE ?? 0) }

@@ -75,9 +75,10 @@ struct AreaDetailView: View {
 
     private var runs: [Run] {
         let all = store.runsIn(area)
+        let key = query.searchKey
         let order = LineCategory.allCases
         return all
-            .filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) }
+            .filter { key.isEmpty || $0.title.searchKey.contains(key) }
             .sorted {
                 let a = order.firstIndex(of: $0.category) ?? 0, b = order.firstIndex(of: $1.category) ?? 0
                 return a != b ? a < b : $0.title.localizedStandardCompare($1.title) == .orderedAscending
@@ -85,8 +86,9 @@ struct AreaDetailView: View {
     }
 
     private var lifts: [Lift] {
-        store.liftsIn(area)
-            .filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) }
+        let key = query.searchKey
+        return store.liftsIn(area)
+            .filter { key.isEmpty || $0.title.searchKey.contains(key) }
             .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 

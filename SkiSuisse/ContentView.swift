@@ -17,6 +17,8 @@ struct ContentView: View {
     @EnvironmentObject var store: SkiStore
     @State private var showSearch = false
     @State private var showFilters = false
+    @State private var showLocationAlert = false
+    @Environment(\.openURL) private var openURL
     @State private var pendingArea: SkiArea?
 
     var body: some View {
@@ -55,6 +57,14 @@ struct ContentView: View {
             FiltersView()
                 .environmentObject(store)
                 .presentationDetents([.medium, .large])
+        }
+        .alert("Position désactivée", isPresented: $showLocationAlert) {
+            Button("Ouvrir les réglages") {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("Pour te voir sur la carte, autorise Ski Suisse à utiliser ta position dans les réglages de l'iPhone.")
         }
         .onChange(of: store.selection?.id) { _, new in
             if new == nil { store.highlight(nil, nil) }
@@ -102,7 +112,9 @@ struct ContentView: View {
             Divider().frame(width: 30)
             Button { present { showFilters = true } } label: { controlIcon("line.3.horizontal.decrease.circle") }
             Divider().frame(width: 30)
-            Button { store.locateMe() } label: { controlIcon("location.fill") }
+            Button {
+                if store.locationRefused { present { showLocationAlert = true } } else { store.locateMe() }
+            } label: { controlIcon("location.fill") }
             Divider().frame(width: 30)
             Button { store.resetView() } label: { controlIcon("arrow.down.right.and.arrow.up.left") }
         }

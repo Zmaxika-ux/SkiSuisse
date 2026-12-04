@@ -69,8 +69,13 @@ final class SkiStore: ObservableObject {
     private(set) var runsByArea: [String: [Int]] = [:]
     private(set) var liftsByArea: [String: [Int]] = [:]
 
-    @Published var visible: Set<LineCategory> = LineCategory.defaultVisible
-    @Published var mapStyle: MapStyleChoice = .hybrid
+    // Filtres et fond de carte : gardés d'un lancement à l'autre.
+    @Published var visible: Set<LineCategory> = SkiStore.savedVisible() {
+        didSet { UserDefaults.standard.set(visible.map(\.rawValue), forKey: "visible") }
+    }
+    @Published var mapStyle: MapStyleChoice = SkiStore.savedMapStyle() {
+        didSet { UserDefaults.standard.set(mapStyle.rawValue, forKey: "mapStyle") }
+    }
     @Published var selection: SkiSelection?
     @Published var camera: CameraRequest?
     @Published var locateRequest: UUID?
@@ -82,6 +87,15 @@ final class SkiStore: ObservableObject {
     static let switzerland = CameraRequest(
         center: CLLocationCoordinate2D(latitude: 46.45, longitude: 8.25),
         distance: 420_000, pitch: 0, heading: 0)
+
+    private static func savedVisible() -> Set<LineCategory> {
+        guard let saved = UserDefaults.standard.stringArray(forKey: "visible") else { return LineCategory.defaultVisible }
+        return Set(saved.compactMap { LineCategory(rawValue: $0) })
+    }
+
+    private static func savedMapStyle() -> MapStyleChoice {
+        MapStyleChoice(rawValue: UserDefaults.standard.string(forKey: "mapStyle") ?? "") ?? .hybrid
+    }
 
     @MainActor
     func load() async {
@@ -192,6 +206,11 @@ final class SkiStore: ObservableObject {
 
     func resetView() {
         camera = CameraRequest(center: Self.switzerland.center, distance: Self.switzerland.distance, pitch: 0, heading: 0)
+    }
+
+    var locationRefused: Bool {
+        let status = locationManager.authorizationStatus
+        return status == .denied || status == .restricted
     }
 
     func locateMe() {
