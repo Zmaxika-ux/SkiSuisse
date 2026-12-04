@@ -1,12 +1,78 @@
-name: Construire l'IPA
-on: [push, workflow_dispatch]
+name: Build iPhone + Android
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  VERSION_NAME: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '0.0.0' }}
+
 jobs:
-  build:
+  ios:
+    name: iPhone (.ipa)
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - run: bash make_ipa.sh
+      - name: Compiler l'app iPhone
+        run: |
+          export VERSION_NAME="${VERSION_NAME#v}"
+          export VERSION_CODE=$(( ${{ github.run_number }} + 100 ))
+          bash make_ipa.sh
       - uses: actions/upload-artifact@v4
         with:
           name: SkiSuisse-ipa
           path: SkiSuisse.ipa
+
+  android:
+    name: Android (.apk)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Installer les outils Android
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.1" "platforms;android-35" > /dev/null
+      - name: Récupérer la clé de signature
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/skisuisse.keystore
+          else
+            echo "::warning::Secret ANDROID_KEYSTORE_BASE64 absent : clé temporaire, l'APK ne pourra pas mettre à jour une version déjà installée."
+          fi
+      - name: Compiler l'APK
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          export VERSION_NAME="${VERSION_NAME#v}"
+          export VERSION_CODE=$(( ${{ github.run_number }} + 100 ))
+          bash android/build.sh
+          rm -f android/skisuisse.keystore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SkiSuisse-apk
+          path: android/SkiSuisse.apk
+
+  release:
+    name: Publier la release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ios, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/SkiSuisse.ipa
+            dist/SkiSuisse.apk
