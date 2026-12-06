@@ -1,9 +1,9 @@
-"""Relie chaque station de swiss_ski.json aux stations de LiftRadar (état des pistes en direct).
+"""Links each resort in swiss_ski.json to LiftRadar resorts (live slope status).
 
-LiftRadar (https://liftradar.eu, données CC BY 4.0) n'a pas d'identifiant OpenSkiMap : on relie par le nom
-et la position. Le résultat est ajouté à chaque station dans le champ "lr" (liste d'identifiants LiftRadar).
+LiftRadar (https://liftradar.eu, CC BY 4.0 data) has no OpenSkiMap identifier, so resorts are matched by name
+and position. The result is added to each resort in the "lr" field (list of LiftRadar identifiers).
 
-Utilisation :  python3 liftradar_ids.py SkiSuisse/swiss_ski.json android/assets/swiss_ski.json
+Usage:  python3 liftradar_ids.py SkiSuisse/swiss_ski.json android/assets/swiss_ski.json
 """
 import json, math, re, sys, unicodedata, urllib.request
 
@@ -32,7 +32,7 @@ def downhill_km(a):
 
 
 def match(areas, resorts):
-    """Pour chaque station LiftRadar, la station de la carte qui lui correspond le mieux."""
+    """For each LiftRadar resort, the map resort that matches it best."""
     live = [a for a in areas if a.get('status') != 'abandoned' and (downhill_km(a) > 0 or a['liftCount'] > 0)]
     links = {}
     for r in resorts:
@@ -44,7 +44,7 @@ def match(areas, resorts):
             if d > 25:
                 continue
             common = rw & (words(a['name']) | words(a.get('locality')))
-            # le nom compte le plus ; à nom égal, la plus proche et la plus grande
+            # the name counts most; with equal names, the closest and largest resort wins
             score = len(common) * 10 - d + min(downhill_km(a), 300) / 100
             if not common and (d > 4 or downhill_km(a) < 1):
                 continue
@@ -53,8 +53,8 @@ def match(areas, resorts):
         if not best:
             continue
         links.setdefault(best[1]['id'], []).append((r['id'], best[2], best[3]))
-        # Les domaines se recouvrent (« Adelboden » est aussi dans « Adelboden - Lenk ») : on relie aussi les
-        # stations proches qui portent le même nom. Pistes et remontées sont ensuite vérifiées une à une par l'altitude.
+        # Ski areas overlap ("Adelboden" is also part of "Adelboden - Lenk"), so nearby resorts with the same
+        # name are linked too. Slopes and lifts are then checked one by one by altitude.
         for a in live:
             if a is best[1] or km(pos, (a['lat'], a['lon'])) > 15:
                 continue
@@ -78,7 +78,7 @@ def main(paths):
     for aid, xs in sorted(links.items(), key=lambda kv: kv[1][0][0]):
         name = next(a['name'] for a in data['areas'] if a['id'] == aid)
         print(f"{name[:45]:45} <- " + ', '.join(f"{i} ({d:.1f} km{', ' + '/'.join(c) if c else ''})" for i, d, c in xs))
-    print(f"{sum(len(v) for v in links.values())} / {len(resorts)} stations LiftRadar reliées à {len(links)} stations de la carte")
+    print(f"{sum(len(v) for v in links.values())} / {len(resorts)} LiftRadar resorts linked to {len(links)} map resorts")
     out = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
     for p in paths:
         open(p, 'w', encoding='utf-8').write(out)
