@@ -256,6 +256,211 @@ function flyToArea(a) {
   map.flyTo({ center: cam ? cam.center : [a.lon, a.lat], zoom: cam ? Math.min(Math.max(cam.zoom + 0.4, 11.6), 14) : 12.5, pitch: is3d ? 50 : 0, bearing: 0, duration: 1900, essential: true });
 }
 
+// ---------- En direct : pistes ouvertes/fermées (LiftRadar) et webcams (Windy) ----------
+// LiftRadar (https://liftradar.eu) : données CC BY 4.0, mises à jour quelques fois par jour, pas une source officielle.
+// Windy Webcams : nécessite une clé (window.WINDY_KEY, écrite dans config.js au moment de la compilation).
+
+const LR_URL = 'https://liftradar.eu/';
+const LIVE_TTL = 30 * 60e3, CAM_TTL = 8 * 60e3; // les liens d'images Windy expirent après 10 min
+const liveCache = new Map();
+const STATUS = {
+  open: { color: '#2dff6e', label: 'Ouverte' },
+  closed: { color: '#ff3b30', label: 'Fermée' },
+  preparation: { color: '#ffb020', label: 'En préparation' }
+};
+
+function getJSON(url, ttl, opts) {
+  const c = liveCache.get(url);
+  if (c && Date.now() - c.t < ttl) return c.p;
+  const p = fetch(url, opts).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  liveCache.set(url, { t: Date.now(), p });
+  p.catch(() => liveCache.delete(url));
+  return p;
+}
+
+// Station LiftRadar : bulletin + liste des remontées et pistes une à une (quand la source la donne)
+async function loadResort(id) {
+  const report = await getJSON(`${LR_URL}json/ch/${encodeURIComponent(id)}.json`, LIVE_TTL);
+  let details = null;
+  if (report.details) details = await getJSON(LR_URL + report.details, LIVE_TTL).catch(() => null);
+  return { id, report, details };
+}
+
+// « 51 • Weisse Perle » → ['51', 'weisse perle']
+function splitLR(name) {
+  const m = /^(.+?) • (.+)$/.exec(name || '');
+  if (!m) return ['', norm(name)];
+  const ref = norm(m[1]);
+  let n = norm(m[2]);
+  if (ref && n.startsWith(ref + ' ')) n = n.slice(ref.length + 1); // « 4.1 • 4.1 Spalegna »
+  return [ref, n];
+}
+
+// Relie une piste ou remontée de la carte à celle de LiftRadar : même numéro ou même nom, et altitudes proches.
+function matchStatus(ours, theirs, isLift) {
+  const prepared = theirs.map(x => {
+    const [ref, name] = splitLR(x.name);
+    return { x, ref: norm(x.ref) || ref, name,
+      top: x.map_top_m ?? x.top_m, bottom: x.map_bottom_m ?? x.bottom_m };
+  });
+  const out = new Map();
+  for (const e of ours) {
+    const eref = norm(e.ref), ename = norm(e.name);
+    let best = null, bestPen = Infinity;
+    for (const t of prepared) {
+      const byRef = !!eref && eref === t.ref;
+      const byName = !!ename && ename.length > 2 && (ename === t.name
+        || (isLift && ename.length >= 6 && t.name.length >= 6 && (t.name.includes(ename) || ename.includes(t.name))));
+      if (!byRef && !byName) continue;
+      let pen = 200;
+      if (t.top != null && t.bottom != null && e.top != null && e.bottom != null) {
+        pen = Math.abs(e.top - t.top) + Math.abs(e.bottom - t.bottom);
+        if (pen > 400) continue; // même numéro, mais pas au même endroit
+      }
+      if (byName) pen -= 300;
+      if (byRef) pen -= 100;
+      if (!isLift && t.x.difficulty && e.diff && t.x.difficulty !== e.diff) pen += 150;
+      if (pen < bestPen) { bestPen = pen; best = t.x; }
+    }
+    if (best && STATUS[best.status]) out.set(e.i, { st: best.status, x: best });
+  }
+  return out;
+}
+
+const fdate = s => new Date(s + 'T12:00:00').toLocaleDateString('fr-CH', { day: 'numeric', month: 'long', year: 'numeric' });
+const ftime = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString('fr-CH', { weekday: 'short', hour: '2-digit', minute: '2-digit' }); };
+const ledDot = st => `<span class="led" style="--c:${STATUS[st] ? STATUS[st].color : '#6b7380'}"></span>`;
+
+// Le panneau lumineux : plan des pistes, vallée en bas, un point vert ou rouge par piste et remontée.
+function boardSVG(a, runSt, liftSt) {
+  const runs = (runsByArea[a.id] || []).map(i => D.runs[i]).filter(r => (r.use === 'downhill' || r.use === 'snow_park') && r.pts.length > 1);
+  const lifts = (liftsByArea[a.id] || []).map(i => D.lifts[i]).filter(l => liftOk(l) && l.pts.length > 1);
+  if (runs.length + lifts.length < 2) return '';
+  const k = Math.cos(a.lat * Math.PI / 180);
+  // Sens de la pente : du haut vers le bas des pistes, tourné pour pointer vers le bas de l'image
+  let vx = 0, vy = 0;
+  for (const r of runs) {
+    const s = r.pts[0], e = r.pts[r.pts.length - 1], hi = s[2] >= e[2] ? s : e, lo = hi === s ? e : s;
+    vx += (lo[1] - hi[1]) * k; vy += hi[0] - lo[0];
+  }
+  const ang = Math.hypot(vx, vy) > 1e-6 ? Math.PI / 2 - Math.atan2(vy, vx) : 0, cs = Math.cos(ang), sn = Math.sin(ang);
+  const P = p => { const x = p[1] * k, y = -p[0]; return [x * cs - y * sn, x * sn + y * cs]; };
+  const all = [...runs, ...lifts].map(o => ({ o, q: o.pts.map(P) }));
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const { q } of all) for (const [x, y] of q) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const W = 400, M = 16, bw = Math.max(x1 - x0, 1e-6), bh = Math.max(y1 - y0, 1e-6);
+  const H = Math.round(Math.min(440, Math.max(220, (W - 2 * M) * bh / bw + 2 * M)));
+  const s = Math.min((W - 2 * M) / bw, (H - 2 * M) / bh), ox = (W - bw * s) / 2, oy = (H - bh * s) / 2;
+  const X = ([x, y]) => [(ox + (x - x0) * s).toFixed(1), (oy + (y - y0) * s).toFixed(1)];
+  const d = q => q.map((p, i) => (i ? 'L' : 'M') + X(p).join(' ')).join('');
+  const halo = [], lines = [], dots = [], lit = new Set();
+  // Une piste coupée en plusieurs tronçons n'a qu'un point, sur son plus long tronçon
+  all.sort((p, q) => q.o.len - p.o.len);
+  for (const { o, q } of all) {
+    const lift = !!o.type || !o.use;
+    const path = d(q);
+    if (lift) lines.push(`<path d="${path}" stroke="#eef2f7" stroke-width="1.3" stroke-dasharray="5 3" opacity=".8"/>`);
+    else {
+      const c = CATS[o.cat] || CATS.unknown;
+      halo.push(`<path d="${path}"/>`);
+      lines.push(`<path d="${path}" stroke="${c.color}" stroke-width="2.6"${c.dash ? ' stroke-dasharray="6 4"' : ''} data-run="${o.i}"/>`);
+    }
+    const m = (lift ? liftSt : runSt).get(o.i);
+    if (!m || lit.has(m.x)) continue;
+    lit.add(m.x);
+    const st = m.st;
+    // Point : au milieu d'une piste, à la gare du bas d'une remontée
+    const p = lift ? (o.pts[0][2] <= o.pts[o.pts.length - 1][2] ? q[0] : q[q.length - 1]) : q[Math.floor(q.length / 2)];
+    const [cx, cy] = X(p), col = STATUS[st].color;
+    dots.push(`<g ${lift ? 'data-lift' : 'data-run'}="${o.i}"><circle cx="${cx}" cy="${cy}" r="11" fill="transparent"/><circle cx="${cx}" cy="${cy}" r="7" fill="${col}" opacity=".28"/><circle cx="${cx}" cy="${cy}" r="3.6" fill="${col}" stroke="#fff" stroke-opacity=".55" stroke-width=".8"/></g>`);
+  }
+  return `<svg class="board-svg" viewBox="0 0 ${W} ${H}" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#ffffff" stroke-opacity=".16" stroke-width="5.5">${halo.join('')}</g>${lines.join('')}${dots.join('')}</svg>`;
+}
+
+// Bloc « En direct » de la fiche d'une station
+function liveHtml(a) {
+  if (!a.lr && !window.WINDY_KEY) return '';
+  return `<section class="live" id="live">${a.lr ? '<div class="board"><p class="board-wait">Chargement de l\'état des pistes…</p></div>' : ''}</section>
+    ${window.WINDY_KEY ? '<section id="cams"></section>' : ''}`;
+}
+
+function liveAfter(a, v) {
+  if (a.lr) {
+    const draw = res => { if ($('#live') && stack[stack.length - 1] === v) $('#live').innerHTML = res; };
+    if (v.liveHtml) draw(v.liveHtml);
+    else Promise.allSettled(a.lr.map(loadResort)).then(rs => {
+      const ok = rs.filter(r => r.status === 'fulfilled').map(r => r.value);
+      v.liveHtml = ok.length ? liveBlock(a, ok)
+        : '<div class="board"><p class="board-wait">État des pistes indisponible pour le moment (pas de connexion ?).</p></div>';
+      draw(v.liveHtml);
+    });
+  }
+  if (window.WINDY_KEY) camsAfter(a, v);
+}
+
+function liveBlock(a, resorts) {
+  const slopes = resorts.flatMap(r => r.details?.slopes || []), lifts = resorts.flatMap(r => r.details?.lifts || []);
+  const runSt = matchStatus((runsByArea[a.id] || []).map(i => D.runs[i]), slopes, false);
+  const liftSt = matchStatus((liftsByArea[a.id] || []).map(i => D.lifts[i]).filter(liftOk), lifts, true);
+  const many = resorts.length > 1;
+  const reports = resorts.map(({ report: r }) => {
+    const st = r.status === 'open' ? 'open' : r.status === 'closed' ? 'closed' : null;
+    const season = r.season && (r.season.opens?.date || r.season.closes?.date)
+      ? `Saison : ${r.season.opens?.date ? 'du ' + fdate(r.season.opens.date) : ''}${r.season.closes?.date ? ' au ' + fdate(r.season.closes.date) : ''}` : '';
+    const km = r.slopes?.total_km ? ` · ${fkm(r.slopes.open_km || 0)} / ${fkm(r.slopes.total_km)}` : '';
+    return `<div class="lr-row">
+      <div class="lr-h">${ledDot(st)}<b>${esc(many ? r.name : st === 'open' ? 'Station ouverte' : st === 'closed' ? 'Station fermée' : 'Pas de bulletin')}</b>
+        ${many ? `<small>${st === 'open' ? 'ouverte' : st === 'closed' ? 'fermée' : 'pas de bulletin'}</small>` : ''}</div>
+      <div class="lr-n"><span>Remontées <b>${r.lifts?.open ?? '—'}/${r.lifts?.total ?? '—'}</b></span><span>Pistes <b>${r.slopes?.open ?? '—'}/${r.slopes?.total ?? '—'}</b>${km}</span></div>
+      ${season ? `<small class="lr-s">${esc(season)}</small>` : ''}
+    </div>`;
+  }).join('');
+  const updated = resorts.map(r => r.report.lifts_updated_at).filter(Boolean).sort().pop();
+  const counts = { open: 0, closed: 0, preparation: 0 };
+  for (const x of new Set([...runSt.values(), ...liftSt.values()].map(m => m.x))) counts[x.status]++;
+  const board = runSt.size + liftSt.size ? boardSVG(a, runSt, liftSt) : '';
+  const list = (title, items) => items.length ? `<h4>${title}</h4>${items.map(x => `<div class="lr-it">${ledDot(x.status)}<span>${esc(x.name)}</span></div>`).join('')}` : '';
+  const credits = new Map([[LR_URL, 'LiftRadar (CC BY 4.0)']]);
+  for (const { report: r } of resorts) for (const s of r.source_details?.conditions || []) {
+    if (s.attribution_required !== false && s.url) credits.set(s.url, new URL(s.url).hostname.replace(/^www\./, ''));
+  }
+  const web = a.web || resorts.map(r => r.report.website).find(Boolean);
+  return `<div class="board">
+      <div class="board-top"><b>État des pistes</b><small>${updated ? 'Bulletin ' + esc(ftime(updated)) : ''}</small></div>
+      ${reports}
+      ${board || (slopes.length + lifts.length ? '' : '<p class="board-wait">Le détail piste par piste n\'est pas publié pour cette station.</p>')}
+      ${board ? `<div class="lr-legend">${ledDot('open')}${counts.open} ouvertes ${ledDot('closed')}${counts.closed} fermées${counts.preparation ? ` ${ledDot('preparation')}${counts.preparation} en préparation` : ''}</div>` : ''}
+    </div>
+    <div class="info"><div><span>Horaires des remontées</span><b>${web ? `<a href="${esc(web)}" target="_blank" rel="noopener">Site de la station ›</a>` : 'Non publiés'}</b></div></div>
+    ${slopes.length + lifts.length ? `<details class="lr-all"><summary>Toutes les remontées et pistes du bulletin</summary>${list('Remontées', lifts)}${list('Pistes', slopes)}</details>` : ''}
+    <p class="note">État en direct : ${[...credits].map(([u, n]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join(', ')}. Source non officielle, mise à jour quelques fois par jour : vérifie auprès de la station avant de partir. Les points sur le plan sont placés en reliant les pistes par leur numéro, certaines restent sans point.</p>`;
+}
+
+// ---------- Webcams (Windy) ----------
+function areaRadiusKm(a) {
+  let r = 0;
+  for (const i of runsByArea[a.id] || []) for (const p of D.runs[i].pts) r = Math.max(r, hav([a.lat, a.lon], p));
+  return Math.min(20, Math.max(4, Math.round(r / 1000 + 1.5)));
+}
+
+function camsAfter(a, v) {
+  const draw = () => { if ($('#cams') && stack[stack.length - 1] === v) $('#cams').innerHTML = v.camsHtml; };
+  if (v.camsHtml && Date.now() - v.camsAt < CAM_TTL) return draw();
+  const url = `https://api.windy.com/webcams/api/v3/webcams?nearby=${a.lat.toFixed(4)},${a.lon.toFixed(4)},${areaRadiusKm(a)}`
+    + '&limit=12&include=images,urls&sortKey=popularity&sortDirection=desc';
+  getJSON(url, CAM_TTL, { headers: { 'x-windy-api-key': window.WINDY_KEY } }).then(j => {
+    const cams = (j.webcams || []).filter(w => w.status === 'active' && w.images?.current?.preview);
+    v.camsAt = Date.now();
+    v.camsHtml = cams.length ? `<h3 class="cams-h">Webcams</h3>
+      <div class="cams">${cams.map(w => `<a class="cam" href="${esc(w.urls?.detail || 'https://www.windy.com/webcams/' + w.webcamId)}" target="_blank" rel="noopener">
+        <img src="${esc(w.images.current.preview)}" alt="" loading="lazy" decoding="async"><span>${esc(w.title)}</span>
+        ${w.lastUpdatedOn ? `<small>${esc(ftime(w.lastUpdatedOn))}</small>` : ''}</a>`).join('')}</div>
+      <p class="note">Webcams fournies par <a href="https://www.windy.com/" target="_blank" rel="noopener">windy.com</a> — <a href="https://www.windy.com/webcams/add" target="_blank" rel="noopener">ajouter une webcam</a>. Touche une image pour la voir en grand et en accéléré.</p>` : '';
+    draw();
+  }).catch(() => { v.camsHtml = ''; v.camsAt = Date.now() - CAM_TTL + 60e3; });
+}
+
 // ---------- Fiche (feuille du bas) ----------
 const sheet = $('#sheet'), body = $('#shBody');
 let stack = [];
@@ -316,6 +521,7 @@ function areaView(a, tab = 0) {
     html: () => `
       <h2>${esc(a.name)}</h2><p class="sub">${esc(a.sub)}</p>
       <div class="btns"><button class="btn" data-act="fly">Vue 3D</button>${a.web ? `<a class="btn alt" href="${esc(a.web)}" target="_blank" rel="noopener">Site web</a>` : ''}</div>
+      ${liveHtml(a)}
       <div class="grid">${tile('Pistes alpines', fkm(a.dk))}${tile('Remontées', a.liftCount)}${tile('Altitude', `${falt(a.minE)} – ${falt(a.maxE)}`)}${a.nk > 0 ? tile('Ski de fond', fkm(a.nk)) : tile('Dénivelé', falt((a.maxE || 0) - (a.minE || 0)))}</div>
       ${rows.map(([k, l, s]) => `<div class="dbar"><span class="dot" style="background:${CATS[k].color}"></span><span>${l}</span><span class="tr"><i style="width:${Math.max(3, s.km / maxKm * 100)}%;background:${CATS[k].color}"></i></span><small>${s.n} · ${fkm(s.km)}</small></div>`).join('')}
       <div class="seg"><button data-tab="0" class="${tab === 0 ? 'on' : ''}">Pistes (${runs.length})</button><button data-tab="1" class="${tab === 1 ? 'on' : ''}">Remontées (${lifts.length})</button></div>
@@ -332,6 +538,7 @@ function areaView(a, tab = 0) {
       };
       list();
       $('#aq').oninput = e => { q = e.target.value; list(); };
+      liveAfter(a, v);
     },
     fly: () => flyToArea(a),
     tab: t => { tab = t; }

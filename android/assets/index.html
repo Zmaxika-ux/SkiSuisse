@@ -99,6 +99,28 @@ h2{font-size:24px;line-height:1.15;margin:0 0 4px;text-wrap:balance}
 .prof{position:relative;height:180px;margin:6px 0 4px}
 .prof svg{position:absolute;inset:0;width:100%;height:100%}
 .empty{color:var(--mute);padding:20px 0;text-align:center}
+/* En direct : panneau lumineux des pistes ouvertes / fermées, webcams */
+.board{background:#0d1626;color:#e9eef5;border-radius:14px;padding:12px;margin-bottom:14px}
+.board-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}.board-top small{color:#9fb0c6;font-size:12px}
+.board-wait{color:#9fb0c6;font-size:14px;margin:6px 0}
+.lr-row{padding:7px 0;border-top:1px solid rgba(255,255,255,.08)}
+.lr-h{display:flex;align-items:center;gap:8px}.lr-h small{color:#9fb0c6;margin-left:auto}
+.lr-n{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:#c9d4e2;margin-top:3px}.lr-n b{color:#fff}
+.lr-s{display:block;color:#9fb0c6;font-size:13px;margin-top:2px}
+.led{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 6px 1px var(--c);flex:none;vertical-align:middle}
+.board-svg{display:block;width:100%;height:auto;margin-top:8px;background:radial-gradient(ellipse at 50% 30%,#1b2b44,#0b1220);border-radius:10px}
+.board-svg [data-run],.board-svg [data-lift]{cursor:pointer}
+.lr-legend{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:#c9d4e2;margin-top:8px}.lr-legend .led{margin-left:8px}.lr-legend .led:first-child{margin-left:0}
+.lr-all{margin:0 0 12px}.lr-all summary{cursor:pointer;font-weight:600;padding:8px 0}
+.lr-all h4{margin:10px 0 4px;font-size:14px;color:var(--mute)}
+.lr-it{display:flex;gap:8px;align-items:center;font-size:14px;padding:3px 0}
+.info a,.note a{color:inherit}
+.cams-h{margin:4px 0 8px;font-size:17px}
+.cams{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;margin-bottom:4px;scroll-snap-type:x mandatory}
+.cam{flex:none;width:240px;scroll-snap-align:start;color:inherit;text-decoration:none}
+.cam img{display:block;width:240px;aspect-ratio:400/224;object-fit:cover;border-radius:10px;background:var(--bg2)}
+.cam span{display:block;font-size:13px;font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cam small{color:var(--mute);font-size:12px}
 /* Écran large (PC) : la fiche devient un panneau à gauche */
 @media (min-width:760px){
 .sheet{left:12px;right:auto;width:420px;bottom:12px;height:calc(100vh - 80px);border-radius:16px;transform:translateY(calc(100% + 20px))}
@@ -160,6 +182,7 @@ h2{font-size:24px;line-height:1.15;margin:0 0 4px;text-wrap:balance}
 </section>
 
 <script src="maplibre-gl.js"></script>
+<script src="config.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
