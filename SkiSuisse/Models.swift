@@ -3,7 +3,7 @@ import CoreLocation
 import MapKit
 import SwiftUI
 
-// MARK: - Données brutes (swiss_ski.json, généré depuis OpenSkiMap / OpenStreetMap)
+// MARK: - Raw data (swiss_ski.json, generated from OpenSkiMap / OpenStreetMap)
 
 struct SkiDataset: Decodable {
     let generated: String
@@ -33,7 +33,7 @@ struct SkiArea: Decodable, Identifiable, Hashable {
     let liftCount: Int
     let liftKm: Double
     let span: Double
-    /// Stations LiftRadar correspondantes (état des pistes en direct), ajoutées par liftradar_ids.py
+    /// Matching LiftRadar resorts (live slope status), added by liftradar_ids.py
     let lr: [String]?
 
     static func == (a: SkiArea, b: SkiArea) -> Bool { a.id == b.id }
@@ -125,7 +125,7 @@ struct Lift: Decodable, Identifiable {
     var isOperating: Bool { status == nil || status == "operating" }
 }
 
-// MARK: - Catégories
+// MARK: - Categories
 
 enum Difficulty: String, CaseIterable {
     case novice, easy, intermediate, advanced, expert, extreme, freeride, other, unknown
@@ -244,7 +244,7 @@ enum LiftKind: String {
     }
 }
 
-// MARK: - Géométrie utilitaire
+// MARK: - Geometry helpers
 
 struct GeoBox {
     var minLat = 90.0, maxLat = -90.0, minLon = 180.0, maxLon = -180.0
@@ -277,7 +277,7 @@ extension Array where Element == [Double] {
         compactMap { $0.count >= 2 ? CLLocationCoordinate2D(latitude: $0[0], longitude: $0[1]) : nil }
     }
 
-    /// Profil (distance cumulée en m, altitude en m)
+    /// Profile (cumulative distance in m, altitude in m)
     var profile: [(d: Double, z: Double)] {
         var out: [(d: Double, z: Double)] = []
         var dist = 0.0
@@ -291,7 +291,7 @@ extension Array where Element == [Double] {
         return out
     }
 
-    /// Pente maximale en %, mesurée sur des tronçons d'au moins 40 m
+    /// Maximum gradient in %, measured over sections of at least 40 m
     var maxSlopePercent: Double {
         let prof = profile
         guard prof.count >= 2 else { return 0 }
@@ -315,10 +315,10 @@ func bearing(from a: CLLocationCoordinate2D, to b: CLLocationCoordinate2D) -> Do
     return (deg + 360).truncatingRemainder(dividingBy: 360)
 }
 
-// MARK: - Recherche
+// MARK: - Search
 
 extension String {
-    /// Sans accents, majuscules ni ponctuation : « Crans-Montana » devient « crans montana ».
+    /// No accents, capitals or punctuation: "Crans-Montana" becomes "crans montana".
     var searchKey: String {
         folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
             .components(separatedBy: CharacterSet.alphanumerics.inverted)
@@ -327,7 +327,7 @@ extension String {
     }
 }
 
-// MARK: - Formatage
+// MARK: - Formatting
 
 enum Fmt {
     static func km(_ v: Double) -> String {

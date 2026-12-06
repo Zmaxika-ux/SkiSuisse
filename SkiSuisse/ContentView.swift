@@ -122,7 +122,7 @@ struct ContentView: View {
         .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
     }
 
-    /// Une seule feuille à la fois : on ferme la fiche ouverte avant d'en présenter une autre.
+    /// One sheet at a time: close the open details page before presenting another one.
     private func present(_ action: @escaping () -> Void) {
         if store.selection != nil {
             store.selection = nil
