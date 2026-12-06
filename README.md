@@ -2,7 +2,7 @@
 
 **Every ski slope and lift in Switzerland on a 3D relief map, for iPhone, Android and Windows.**
 
-🇫🇷 [Version française](README.fr.md)
+🌐 **Website: [zmaxika-ux.github.io/SkiSuisse](https://zmaxika-ux.github.io/SkiSuisse/)** · 🇫🇷 [Version française](README.fr.md)
 
 487 resorts, around 12,000 slopes and 2,800 lifts: Zermatt, Verbier, Laax, Davos, Saas-Fee, St. Moritz, the 4 Vallées… Tap a slope to see its length, vertical drop, gradient and profile.
 
