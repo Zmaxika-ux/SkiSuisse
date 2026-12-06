@@ -1,6 +1,6 @@
 #!/bin/bash
-# Compile l'app sans signature et produit SkiSuisse.ipa pour AltServer / AltStore
-# (AltStore re-signe l'app avec ton identifiant Apple au moment de l'installation).
+# Builds the app without signing and produces SkiSuisse.ipa for AltServer / AltStore
+# (AltStore re-signs the app with your Apple ID at install time).
 set -euo pipefail
 cd "$(dirname "$0")"
 rm -rf build Payload SkiSuisse.ipa
@@ -12,4 +12,4 @@ mkdir Payload
 cp -R build/Build/Products/Release-iphoneos/SkiSuisse.app Payload/
 zip -qry SkiSuisse.ipa Payload
 rm -rf Payload
-echo "✅ SkiSuisse.ipa est prêt : $(pwd)/SkiSuisse.ipa"
+echo "✅ SkiSuisse.ipa is ready: $(pwd)/SkiSuisse.ipa"
