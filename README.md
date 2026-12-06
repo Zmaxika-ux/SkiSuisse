@@ -1,6 +1,6 @@
 # 🏔️ Ski Suisse : carte 3D des pistes de ski suisses
 
-**Toutes les pistes et remontées mécaniques de Suisse sur une carte 3D en relief, pour iPhone et Android.**
+**Toutes les pistes et remontées mécaniques de Suisse sur une carte 3D en relief, pour iPhone, Android et Windows.**
 
 487 stations, environ 12 000 pistes et 2 800 remontées : Zermatt, Verbier, Laax, Davos, Saas-Fee, St. Moritz, les 4 Vallées… Touche une piste pour voir sa longueur, son dénivelé, sa pente et son profil.
 
@@ -12,6 +12,7 @@
 |---|---|---|
 | **Android** (8 et plus) | [SkiSuisse.apk](https://github.com/Zmaxika-ux/SkiSuisse/releases/latest/download/SkiSuisse.apk) | Ouvre le fichier sur ton téléphone, autorise « applis inconnues », puis « Installer quand même » |
 | **iPhone** (iOS 17 et plus) | [SkiSuisse.ipa](https://github.com/Zmaxika-ux/SkiSuisse/releases/latest/download/SkiSuisse.ipa) | Avec [AltStore](https://altstore.io) : My Apps → **+** → choisis le fichier |
+| **Windows** (10 et 11, 64 bits) | [SkiSuisse.exe](https://github.com/Zmaxika-ux/SkiSuisse/releases/latest/download/SkiSuisse.exe) | Double-clique sur le fichier. Si Windows affiche « Windows a protégé votre ordinateur » : **Informations complémentaires** → **Exécuter quand même** |
 
 Toutes les versions sont dans les [Releases](https://github.com/Zmaxika-ux/SkiSuisse/releases).
 
@@ -24,7 +25,7 @@ Toutes les versions sont dans les [Releases](https://github.com/Zmaxika-ux/SkiSu
 - **Fiche station** : kilomètres par couleur, nombre de remontées, altitudes, liste de toutes les pistes et remontées
 - **Recherche** par nom ou par canton, tri par kilomètres ou par altitude
 - **Filtres** : pistes alpines par couleur, ski de fond, luge, randonnée
-- **Fonds de carte** : satellite (iPhone et Android) ; carte d'hiver et carte d'été swisstopo (Android)
+- **Fonds de carte** : satellite (iPhone, Android et Windows) ; carte d'hiver et carte d'été swisstopo (Android et Windows)
 - **Données des pistes intégrées** : pas besoin de réseau pour les fiches (le fond de carte, lui, se charge par internet)
 
 ## 🛠️ Compiler soi-même
@@ -43,11 +44,19 @@ ANDROID_HOME=~/Android/Sdk ./build.sh
 
 Il faut un JDK 17 ou plus récent, plus les build-tools 35 et la plateforme android-35 du SDK Android. Pour tester l'interface dans un navigateur : `cd android/assets && python3 -m http.server`.
 
+### Windows (WebView2) : dossier `windows/`
+
+```bash
+dotnet publish windows/SkiSuisse.Windows.csproj -c Release -o dist
+```
+
+Il faut le SDK .NET 10. Le résultat est un seul fichier, `dist/SkiSuisse.exe`, qui contient l'app web d'Android (`android/assets`) et s'affiche dans WebView2, le moteur d'Edge présent sur Windows 10 et 11.
+
 ### Publier une nouvelle version
 
 1. **Releases** → **Draft a new release** → **Choose a tag** → tape par exemple `v0.2.0` → **Create new tag**.
 2. Écris les notes de version, puis **Publish release**.
-3. GitHub Actions compile l'iPhone et l'Android (environ 6 min) et ajoute tout seul `SkiSuisse.ipa` et `SkiSuisse.apk` à la release.
+3. GitHub Actions compile l'iPhone, l'Android et Windows (environ 6 min) et ajoute tout seul `SkiSuisse.ipa`, `SkiSuisse.apk` et `SkiSuisse.exe` à la release. Si une plateforme échoue, la release reçoit quand même les autres : relance le job raté dans **Actions** pour la compléter.
 
 La signature Android utilise les secrets `ANDROID_KEYSTORE_BASE64` et `ANDROID_KEYSTORE_PASSWORD` du dépôt (Settings → Secrets and variables → Actions). Sans eux, l'APK est signé avec une clé temporaire et ne peut pas remplacer une version déjà installée.
 
@@ -73,15 +82,16 @@ Le fichier mondial `runs.geojson` pèse environ 850 Mo. Les données actuelles d
 | `SkiSuisse/SearchViews.swift` | Recherche et filtres |
 | `SkiSuisse/Models.swift` | Modèles, couleurs, calculs de pente |
 | `android/src/…/MainActivity.java` | Activité Android, WebView, position |
-| `android/assets/app.js` | Carte MapLibre 3D, fiches, recherche (Android) |
+| `android/assets/app.js` | Carte MapLibre 3D, fiches, recherche (Android et Windows) |
+| `windows/Program.cs` | Fenêtre Windows qui affiche l'app web |
 | `update_data.py` | Extraction des données suisses depuis OpenSkiMap |
-| `.github/workflows/main.yml` | Build automatique iPhone et Android, publication des releases |
+| `.github/workflows/main.yml` | Build automatique iPhone, Android et Windows, publication des releases |
 
 ## 📜 Crédits et licences
 
 - Pistes et remontées : © contributeurs [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), via [OpenSkiMap](https://openskimap.org)
-- Fonds de carte Android : © [swisstopo](https://www.swisstopo.admin.ch) ; imagerie hors de Suisse : Esri, Maxar, Earthstar Geographics
-- Relief Android : Mapzen / AWS Terrain Tiles ; carte iPhone : Apple Plans
+- Fonds de carte Android et Windows : © [swisstopo](https://www.swisstopo.admin.ch) ; imagerie hors de Suisse : Esri, Maxar, Earthstar Geographics
+- Relief Android et Windows : Mapzen / AWS Terrain Tiles ; carte iPhone : Apple Plans
 - [MapLibre GL JS](https://maplibre.org) (BSD-3) ; police Open Sans (OFL)
 
 ## ⚖️ Licence

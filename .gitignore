@@ -2,6 +2,10 @@
 build/
 out/
 android/out/
+windows/bin/
+windows/obj/
+dist/
+*.exe
 Payload/
 DerivedData/
 *.ipa
