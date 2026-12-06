@@ -22,9 +22,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Ski Suisse : la carte 3D (MapLibre) tourne dans une WebView.
- * Les fichiers de l'app (page, données des pistes, polices) sont servis depuis les assets
- * sur une adresse https locale, pour que fetch() et la géolocalisation fonctionnent.
+ * Ski Suisse: the 3D map (MapLibre) runs inside a WebView.
+ * The app files (page, slope data, fonts) are served from the assets
+ * on a local https address, so that fetch() and geolocation work.
  */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
@@ -66,7 +66,7 @@ public class MainActivity extends Activity {
                     try (AssetFileDescriptor fd = getAssets().openFd(path)) {
                         h.put("Content-Length", String.valueOf(fd.getLength()));
                     } catch (IOException ignored) {
-                        // fichier compressé dans l'APK : pas de taille connue, ce n'est pas grave
+                        // file compressed in the APK: no known size, that's fine
                     }
                     r.setResponseHeaders(h);
                     return r;
