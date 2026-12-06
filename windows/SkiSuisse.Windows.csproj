@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Ski Suisse pour Windows : une fenêtre WebView2 (Edge) qui affiche la même app web que la version Android.
-       Compiler : dotnet publish windows/SkiSuisse.Windows.csproj -c Release -o dist
-       Résultat : dist/SkiSuisse.exe, un seul fichier, sans installation. -->
+  <!-- Ski Suisse for Windows: a WebView2 (Edge) window that displays the same web app as the Android version.
+       Build: dotnet publish windows/SkiSuisse.Windows.csproj -c Release -o dist
+       Result: dist/SkiSuisse.exe, a single file, no installation needed. -->
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -17,7 +17,7 @@
     <Product>Ski Suisse</Product>
     <Description>Carte 3D des pistes de ski suisses</Description>
 
-    <!-- Un seul .exe qui contient .NET : rien à installer à côté -->
+    <!-- A single .exe that includes .NET: nothing else to install -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
@@ -26,7 +26,7 @@
     <DebugType>none</DebugType>
     <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
     <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
-    <!-- Le paquet WebView2 contient aussi une version WPF, inutile ici : on ignore l'avertissement qu'elle cause -->
+    <!-- The WebView2 package also contains a WPF version, not needed here: ignore the warning it causes -->
     <NoWarn>$(NoWarn);MSB3277</NoWarn>
   </PropertyGroup>
 
@@ -34,7 +34,7 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3485.44" />
   </ItemGroup>
 
-  <!-- L'app web d'Android (carte, fiches, données des pistes) est intégrée dans l'exe -->
+  <!-- The Android web app (map, details pages, slope data) is embedded in the exe -->
   <ItemGroup>
     <EmbeddedResource Include="..\android\assets\**\*" LogicalName="web/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
