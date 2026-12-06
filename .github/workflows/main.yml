@@ -18,6 +18,15 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+      - name: Clé Windy (webcams)
+        env:
+          WINDY_API_KEY: ${{ secrets.WINDY_API_KEY }}
+        run: |
+          if [ -n "$WINDY_API_KEY" ]; then
+            printf 'enum Config {\n    static let windyKey = "%s"\n}\n' "$WINDY_API_KEY" > SkiSuisse/Config.swift
+          else
+            echo "::warning::Secret WINDY_API_KEY absent : l'app n'affichera pas de webcams."
+          fi
       - name: Compiler l'app iPhone
         run: |
           export VERSION_NAME="${VERSION_NAME#v}"
@@ -48,6 +57,16 @@ jobs:
           else
             echo "::warning::Secret ANDROID_KEYSTORE_BASE64 absent : clé temporaire, l'APK ne pourra pas mettre à jour une version déjà installée."
           fi
+      - name: Clé Windy (webcams)
+        shell: bash
+        env:
+          WINDY_API_KEY: ${{ secrets.WINDY_API_KEY }}
+        run: |
+          if [ -n "$WINDY_API_KEY" ]; then
+            printf "window.WINDY_KEY = '%s';\n" "$WINDY_API_KEY" > android/assets/config.js
+          else
+            echo "::warning::Secret WINDY_API_KEY absent : l'app n'affichera pas de webcams."
+          fi
       - name: Compiler l'APK
         env:
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -69,6 +88,16 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+      - name: Clé Windy (webcams)
+        shell: bash
+        env:
+          WINDY_API_KEY: ${{ secrets.WINDY_API_KEY }}
+        run: |
+          if [ -n "$WINDY_API_KEY" ]; then
+            printf "window.WINDY_KEY = '%s';\n" "$WINDY_API_KEY" > android/assets/config.js
+          else
+            echo "::warning::Secret WINDY_API_KEY absent : l'app n'affichera pas de webcams."
+          fi
       - name: Compiler l'app Windows
         shell: bash
         run: dotnet publish windows/SkiSuisse.Windows.csproj -c Release -o dist -p:Version="${VERSION_NAME#v}"
