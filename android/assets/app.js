@@ -97,20 +97,20 @@ const wmts = l => [`https://wmts.geo.admin.ch/1.0.0/${l}/default/current/3857/{z
 const map = new maplibregl.Map({
   container: 'map',
   attributionControl: { compact: true },
-  maxPitch: 80,
+  // Fluidité : au-delà de 2, l'écran ne paraît pas plus net mais la carte coûte beaucoup plus cher à dessiner.
+  pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+  maxPitch: 75,
   center: SWISS.center, zoom: SWISS.zoom,
   style: {
     version: 8,
     glyphs: ORIGIN + 'fonts/{fontstack}/{range}.pbf',
     sources: {
-      world: { type: 'raster', tileSize: 256, maxzoom: 18, attribution: 'Esri, Maxar, Earthstar Geographics',
+      world: { type: 'raster', tileSize: 256, maxzoom: 14, attribution: 'Esri, Maxar, Earthstar Geographics',
         tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'] },
       sat: { type: 'raster', tiles: wmts('ch.swisstopo.swissimage'), tileSize: 256, maxzoom: 19, bounds: [5.7, 45.7, 10.6, 47.9], attribution: '© swisstopo' },
       winter: { type: 'raster', tiles: wmts('ch.swisstopo.pixelkarte-farbe-winter'), tileSize: 256, maxzoom: 18, bounds: [5.7, 45.7, 10.6, 47.9], attribution: '© swisstopo' },
       summer: { type: 'raster', tiles: wmts('ch.swisstopo.pixelkarte-farbe'), tileSize: 256, maxzoom: 18, bounds: [5.7, 45.7, 10.6, 47.9], attribution: '© swisstopo' },
       dem: { type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 14, attribution: 'Relief : Mapzen / AWS Terrain Tiles',
-        tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'] },
-      hs: { type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 14,
         tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'] }
     },
     layers: [
@@ -118,19 +118,17 @@ const map = new maplibregl.Map({
       { id: 'world', type: 'raster', source: 'world' },
       { id: 'sat', type: 'raster', source: 'sat' },
       { id: 'winter', type: 'raster', source: 'winter', layout: { visibility: 'none' } },
-      { id: 'summer', type: 'raster', source: 'summer', layout: { visibility: 'none' } },
-      { id: 'hill', type: 'hillshade', source: 'hs', paint: { 'hillshade-exaggeration': 0.25, 'hillshade-shadow-color': '#0b1a2e' } }
+      { id: 'summer', type: 'raster', source: 'summer', layout: { visibility: 'none' } }
     ],
     terrain: { source: 'dem', exaggeration: 1.3 },
     sky: { 'sky-color': '#79aee6', 'horizon-color': '#dcecf9', 'fog-color': '#eef4fa', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.25 }
   }
 });
-map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
+// Pas d'échelle de distance : en 3D elle n'a pas de sens, et la recalculer à chaque mouvement faisait saccader la carte.
 
 function applyBase() {
   for (const id of ['sat', 'winter', 'summer']) map.setLayoutProperty(id, 'visibility', id === baseStyle ? 'visible' : 'none');
   map.setLayoutProperty('world', 'visibility', baseStyle === 'sat' ? 'visible' : 'none');
-  map.setPaintProperty('hill', 'hillshade-exaggeration', baseStyle === 'sat' ? 0.15 : 0.3);
 }
 function set3d(on) {
   is3d = on;
@@ -177,11 +175,12 @@ const drop = x => Math.max(0, (x.top || 0) - (x.bottom || 0));
 const line = pts => pts.map(p => [p[1], p[0]]);
 
 function addDataLayers() {
-  map.addSource('runs', { type: 'geojson', data: { type: 'FeatureCollection', features: D.runs.map(r => ({
+  map.addSource('runs', { type: 'geojson', maxzoom: 14, data: { type: 'FeatureCollection', features: D.runs.map(r => ({
     type: 'Feature', properties: { i: r.i, c: r.cat, t: r.ref || r.name || '' }, geometry: { type: 'LineString', coordinates: line(r.pts) } })) } });
-  map.addSource('lifts', { type: 'geojson', data: { type: 'FeatureCollection', features: D.lifts.filter(liftOk).map(l => ({
+  map.addSource('lifts', { type: 'geojson', maxzoom: 14, data: { type: 'FeatureCollection', features: D.lifts.filter(liftOk).map(l => ({
     type: 'Feature', properties: { i: l.i, t: l.name || l.ref || '' }, geometry: { type: 'LineString', coordinates: line(l.pts) } })) } });
   map.addSource('hl', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addSource('me', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addSource('areas', { type: 'geojson', cluster: true, clusterMaxZoom: 8, clusterRadius: 50, data: { type: 'FeatureCollection', features: areas.map(a => ({
     type: 'Feature', properties: { id: a.id, name: a.name, km: Math.round(a.dk), alp: a.dk > 0 ? 1 : 0 }, geometry: { type: 'Point', coordinates: [a.lon, a.lat] } })) } });
 
@@ -203,6 +202,8 @@ function addDataLayers() {
   map.addLayer({ id: 'lift-labels', type: 'symbol', source: 'lifts', minzoom: 13,
     layout: { 'symbol-placement': 'line', 'text-field': ['get', 't'], 'text-font': ['Open Sans Semibold'], 'text-size': 12 },
     paint: { 'text-color': '#1b1b1b', 'text-halo-color': CATS.lift.color, 'text-halo-width': 2 } });
+  map.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 8, 'circle-color': '#1a73f2', 'circle-stroke-width': 3, 'circle-stroke-color': '#fff',
+    'circle-pitch-alignment': 'map' } });
   map.addLayer({ id: 'clusters', type: 'circle', source: 'areas', filter: ['has', 'point_count'],
     paint: { 'circle-color': '#d71920', 'circle-radius': ['step', ['get', 'point_count'], 15, 10, 19, 30, 24], 'circle-stroke-width': 3, 'circle-stroke-color': '#fff' } });
   map.addLayer({ id: 'cluster-n', type: 'symbol', source: 'areas', filter: ['has', 'point_count'],
@@ -237,7 +238,8 @@ function highlight(pts) {
 }
 
 // ---------- Caméra ----------
-const sheetPad = () => ({ top: 80, left: 40, right: 70, bottom: Math.round(innerHeight * 0.46) });
+const wide = () => innerWidth >= 760; // écran large (PC) : la fiche est à gauche, pas en bas
+const sheetPad = () => wide() ? { top: 80, left: 450, right: 80, bottom: 60 } : { top: 80, left: 40, right: 70, bottom: Math.round(innerHeight * 0.46) };
 function flyToPts(pts) {
   if (!pts || pts.length < 2) return;
   const a = pts[0], b = pts[pts.length - 1];
@@ -431,7 +433,10 @@ map.on('click', e => {
   }
   if (best) show(best.isLift ? liftView(best.obj) : runView(best.obj), true);
 });
-map.on('mouseenter', 'clusters', () => (map.getCanvas().style.cursor = 'pointer'));
+for (const id of ['clusters', 'areas-pt', 'runs-solid', 'runs-dash', 'lifts']) {
+  map.on('mouseenter', id, () => (map.getCanvas().style.cursor = 'pointer'));
+  map.on('mouseleave', id, () => (map.getCanvas().style.cursor = ''));
+}
 
 // ---------- Recherche ----------
 const openPanel = id => { $('#' + id).classList.add('open'); };
@@ -468,7 +473,9 @@ function renderFilters() {
     <p class="sec">Ski alpin</p>${ALPINE.map(tog).join('')}
     <p class="sec">Autres</p>${OTHER.map(tog).join('')}
     <div class="btns" style="margin-top:16px"><button class="btn alt" data-all="1">Tout afficher</button><button class="btn alt" data-all="0">Par défaut</button></div>
-    <p class="note">Touche une piste ou une remontée pour voir sa fiche. À deux doigts : glisse vers le haut pour incliner la carte, tourne pour pivoter.</p>`;
+    <p class="note">${matchMedia('(pointer: fine)').matches
+      ? 'Clique sur une piste ou une remontée pour voir sa fiche. Clic droit et glisser : incliner et tourner la carte.'
+      : 'Touche une piste ou une remontée pour voir sa fiche. À deux doigts : glisse vers le haut pour incliner la carte, tourne pour pivoter.'}</p>`;
 }
 $('#filters').addEventListener('change', e => {
   const c = e.target.dataset.cat; if (!c) return;
@@ -491,14 +498,12 @@ $('#btnStyle').onclick = () => {
 $('#btn3d').onclick = () => set3d(!is3d);
 $('#btnHome').onclick = () => map.flyTo({ ...SWISS, duration: 1500 });
 
-let meMarker = null;
 $('#btnLocate').onclick = () => {
   if (!navigator.geolocation) return toast('Position indisponible');
   toast('Recherche de ta position…');
   navigator.geolocation.getCurrentPosition(pos => {
     const ll = [pos.coords.longitude, pos.coords.latitude];
-    if (!meMarker) { const el = document.createElement('div'); el.className = 'me'; meMarker = new maplibregl.Marker({ element: el }); }
-    meMarker.setLngLat(ll).addTo(map);
+    map.getSource('me')?.setData({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: ll } });
     map.flyTo({ center: ll, zoom: 14, pitch: is3d ? 55 : 0, duration: 1600 });
   }, () => toast('Position refusée ou introuvable'), { enableHighAccuracy: true, timeout: 15000 });
 };
@@ -517,6 +522,11 @@ window.appBack = () => {
   if (sheet.dataset.s !== 'closed') { closeSheet(); return true; }
   return false;
 };
+
+// ---------- Touche Échap (PC) : même rôle que le bouton retour Android ----------
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !(e.target instanceof HTMLInputElement && e.target.value)) window.appBack();
+});
 
 // ---------- Démarrage ----------
 const mapReady = new Promise(r => map.on('load', r));

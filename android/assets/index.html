@@ -25,9 +25,9 @@ button{cursor:pointer}
 <style>
 .top{position:fixed;top:10px;left:10px;right:10px;display:flex;gap:10px;align-items:flex-start;z-index:5;pointer-events:none}
 .top>*{pointer-events:auto}
-.search-pill{flex:1;display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;border:0;border-radius:24px;background:var(--glass);box-shadow:0 4px 14px rgba(0,0,0,.18);text-align:left;backdrop-filter:blur(12px)}
+.search-pill{flex:1;display:flex;align-items:center;gap:10px;height:48px;padding:0 16px;border:0;border-radius:24px;background:var(--glass);box-shadow:0 4px 14px rgba(0,0,0,.18);text-align:left}
 .search-pill span{flex:1;color:var(--mute)}
-.ctrls{display:flex;flex-direction:column;background:var(--glass);border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.18);overflow:hidden;backdrop-filter:blur(12px)}
+.ctrls{display:flex;flex-direction:column;background:var(--glass);border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.18);overflow:hidden}
 .ctrls button{width:48px;height:48px;border:0;background:none;display:grid;place-items:center;border-bottom:1px solid var(--line)}
 .ctrls button:last-child{border-bottom:0}
 .ctrls button.on{color:var(--red)}
@@ -39,8 +39,6 @@ button{cursor:pointer}
 .loading div{background:var(--glass);padding:22px 26px;border-radius:18px;text-align:center;min-width:240px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .bar{height:6px;background:var(--bg2);border-radius:3px;overflow:hidden;margin-top:12px}
 .bar b{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
-.me{width:18px;height:18px;border-radius:50%;background:#1a73f2;border:3px solid #fff;box-shadow:0 0 0 6px rgba(26,115,242,.25)}
-.maplibregl-ctrl-bottom-right{bottom:0}
 .maplibregl-ctrl-attrib{font-size:10px}
 </style>
 <div class="top">
@@ -101,6 +99,14 @@ h2{font-size:24px;line-height:1.15;margin:0 0 4px;text-wrap:balance}
 .prof{position:relative;height:180px;margin:6px 0 4px}
 .prof svg{position:absolute;inset:0;width:100%;height:100%}
 .empty{color:var(--mute);padding:20px 0;text-align:center}
+/* Écran large (PC) : la fiche devient un panneau à gauche */
+@media (min-width:760px){
+.sheet{left:12px;right:auto;width:420px;bottom:12px;height:calc(100vh - 80px);border-radius:16px;transform:translateY(calc(100% + 20px))}
+.sheet[data-s=peek],.sheet[data-s=full]{transform:none}
+.grab{display:none}.sh-head{padding-top:10px}
+.top{right:auto;left:12px;width:calc(100% - 24px)}.search-pill{flex:none;width:420px;margin-right:auto}
+.row:hover{background:var(--bg2)}
+}
 </style>
 <section class="sheet" id="sheet" data-s="closed">
   <div class="grab" id="grab"><i></i></div>
@@ -121,6 +127,7 @@ h2{font-size:24px;line-height:1.15;margin:0 0 4px;text-wrap:balance}
 .p-tools{display:flex;gap:8px;padding:0 14px 8px}
 .p-tools select{flex:1;height:40px;border-radius:10px;border:0;background:var(--bg2);padding:0 10px;font-size:14px}
 .p-body{flex:1;overflow-y:auto;padding:0 14px 30px}
+@media (min-width:760px){.panel{right:auto;width:440px;box-shadow:6px 0 24px rgba(0,0,0,.25);transform:translateX(-105%)}.panel.open{transform:none}}
 .count{color:var(--mute);font-size:13px;padding:6px 0}
 .ar-ic{flex:none;width:40px;height:40px;border-radius:9px;display:grid;place-items:center;color:#fff}
 .ar-r{text-align:right;font-size:13px;color:var(--mute);white-space:nowrap}
