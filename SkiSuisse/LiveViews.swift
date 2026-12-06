@@ -1,7 +1,7 @@
 import SwiftUI
 import CoreLocation
 
-// MARK: - En direct : pistes ouvertes / fermées (LiftRadar, CC BY 4.0) et webcams (Windy)
+// MARK: - Live: open / closed slopes (LiftRadar, CC BY 4.0) and webcams (Windy)
 // LiftRadar (https://liftradar.eu) n'est pas une source officielle : bulletins repris des stations quelques fois par jour.
 
 struct LRReport: Decodable {
@@ -92,7 +92,7 @@ enum LiveStatus {
     }
 }
 
-// MARK: - Téléchargement (gardé en mémoire : LiftRadar 30 min, Windy 8 min car ses liens d'images expirent après 10 min)
+// MARK: - Download (cached in memory: LiftRadar 30 min, Windy 8 min because its image links expire after 10 min)
 
 actor LiveCache {
     static let shared = LiveCache()
@@ -141,7 +141,7 @@ enum LiveAPI {
     }
 }
 
-// MARK: - Relier les pistes de la carte à celles du bulletin (même numéro ou même nom, altitudes proches)
+// MARK: - Match map slopes with those in the report (same number or same name, similar altitudes)
 
 enum LiveMatch {
     struct Piece {
@@ -153,7 +153,7 @@ enum LiveMatch {
         let diff: String?
     }
 
-    /// « 51 • Weisse Perle » → ("51", "weisse perle")
+    /// "51 • Weisse Perle" → ("51", "weisse perle")
     static func split(_ full: String) -> (ref: String, name: String) {
         guard let r = full.range(of: " • ") else { return ("", full.searchKey) }
         let ref = String(full[..<r.lowerBound]).searchKey
@@ -191,7 +191,7 @@ enum LiveMatch {
                 var pen = 200.0
                 if let tt = t.top, let tb = t.bottom, let et = e.top, let eb = e.bottom {
                     pen = abs(Double(et) - tt) + abs(Double(eb) - tb)
-                    if pen > 400 { continue } // même numéro, mais pas au même endroit
+                    if pen > 400 { continue } // same number, but not in the same place
                 }
                 if byName { pen -= 300 }
                 if byRef { pen -= 100 }
@@ -207,7 +207,7 @@ enum LiveMatch {
     }
 }
 
-// MARK: - Le panneau lumineux : plan des pistes, vallée en bas, un point vert ou rouge par piste et remontée
+// MARK: - The illuminated board: slope map, valley at the bottom, a green or red dot per slope and lift
 
 struct BoardGeometry {
     struct Line {
@@ -227,7 +227,7 @@ struct BoardGeometry {
 
     init(runs: [Run], lifts: [Lift], lat: Double, runStatus: [String: LRItem], liftStatus: [String: LRItem]) {
         let k = cos(lat * .pi / 180)
-        // Sens de la pente (du haut vers le bas des pistes), tourné pour pointer vers le bas de l'image
+        // Slope direction (from the top to the bottom of the runs), rotated to point toward the bottom of the image
         var vx = 0.0, vy = 0.0
         for r in runs where r.pts.count > 1 {
             let s = r.pts[0], e = r.pts[r.pts.count - 1]
@@ -268,7 +268,7 @@ struct BoardGeometry {
         size = CGSize(width: 1, height: bh / bw)
         func unit(_ p: CGPoint) -> CGPoint { CGPoint(x: (p.x - x0) / bw, y: (p.y - y0) / bw) }
 
-        // Une piste coupée en plusieurs tronçons n'a qu'un point, sur son plus long tronçon
+        // A slope split into several sections gets only one dot, on its longest section
         var lit = Set<String>()
         for it in items.sorted(by: { $0.len > $1.len }) {
             let pts = it.pts.map(unit)
@@ -366,7 +366,7 @@ enum LiveFmt {
     }
 }
 
-// MARK: - Bloc « En direct » de la fiche d'une station
+// MARK: - "Live" section of a resort details page
 
 struct LiveSection: View {
     @EnvironmentObject var store: SkiStore
@@ -393,7 +393,7 @@ struct LiveSection: View {
         .task(id: area.id) { await load() }
     }
 
-    // MARK: Chargement
+    // MARK: Loading
 
     private func load() async {
         if hasLive, resorts == nil {
@@ -431,7 +431,7 @@ struct LiveSection: View {
         return min(20, max(4, Int((r / 1000 + 1.5).rounded())))
     }
 
-    // MARK: Vues
+    // MARK: Views
 
     private var statusCard: some View {
         VStack(alignment: .leading, spacing: 8) {

@@ -1,7 +1,7 @@
 import SwiftUI
 import MapKit
 
-/// Les pistes d'une catégorie sont regroupées dans un seul overlay : des milliers de lignes restent fluides.
+/// All slopes of one category are grouped into a single overlay, so thousands of lines stay smooth.
 final class CategoryOverlay: MKMultiPolyline {
     var category: LineCategory = .unknown
 }
@@ -123,7 +123,7 @@ struct SkiMapView: UIViewRepresentable {
             syncOverlays()
         }
 
-        /// Ordre de dessin : remontées par-dessus les pistes, pistes difficiles par-dessus les faciles.
+        /// Drawing order: lifts above slopes, difficult slopes above easy ones.
         private let drawOrder: [LineCategory] = [.tour, .sled, .nordic, .unknown, .novice, .easy, .intermediate,
                                                  .freeride, .advanced, .expert, .lift]
 
@@ -148,11 +148,11 @@ struct SkiMapView: UIViewRepresentable {
             if let coords = store.highlightPoints?.coordinates, coords.count >= 2 {
                 let h = HighlightOverlay(coordinates: coords, count: coords.count)
                 highlight = h
-                map.insertOverlay(h, at: 0, level: .aboveLabels) // halo blanc sous la ligne colorée
+                map.insertOverlay(h, at: 0, level: .aboveLabels) // white halo under the colored line
             }
         }
 
-        // MARK: Rendu
+        // MARK: Rendering
 
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
             if let o = overlay as? CategoryOverlay {
@@ -222,7 +222,7 @@ struct SkiMapView: UIViewRepresentable {
             }
         }
 
-        // MARK: Toucher une piste ou une remontée
+        // MARK: Tapping a slope or lift
 
         func gestureRecognizer(_ g: UIGestureRecognizer,
                                shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
@@ -243,7 +243,7 @@ struct SkiMapView: UIViewRepresentable {
             let coord = map.convert(p, toCoordinateFrom: map)
             let edge = map.convert(CGPoint(x: p.x + tolerance * 2, y: p.y + tolerance * 2), toCoordinateFrom: map)
             let pad = max(abs(edge.latitude - coord.latitude), abs(edge.longitude - coord.longitude), 0.0005)
-            guard pad < 0.2 else { return } // trop dézoomé pour viser une piste
+            guard pad < 0.2 else { return } // zoomed out too far to target a slope
 
             var best: (dist: CGFloat, sel: SkiSelection)?
 
