@@ -2,14 +2,14 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// Pour la recherche : sans accents, majuscules ni ponctuation (« Crans-Montana » → « crans montana »).
+// For search: no accents, capitals or punctuation ("Crans-Montana" → "crans montana").
 const norm = s => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 
-// ---------- Catégories ----------
+// ---------- Categories ----------
 const CATS = {
   novice:      { label: 'Pistes débutant',        color: '#26b84d' },
   easy:        { label: 'Pistes bleues',          color: '#1a73f2' },
@@ -45,7 +45,7 @@ function catOf(r) {
   return 'tour';
 }
 
-// ---------- Formatage et géométrie ----------
+// ---------- Formatting and geometry ----------
 const fkm = v => v >= 10 ? Math.round(v) + ' km' : v.toFixed(1).replace('.', ',') + ' km';
 const fm = v => v >= 1000 ? (v / 1000).toFixed(2).replace('.', ',') + ' km' : v + ' m';
 const falt = v => v == null ? '—' : Math.round(v) + ' m';
@@ -84,20 +84,20 @@ function boundsOf(pts) {
   return [[c, a], [d, b]];
 }
 
-// ---------- État ----------
+// ---------- State ----------
 let D = null, areas = [], areaById = {}, runsByArea = {}, liftsByArea = {};
 let visible = new Set(store.get('visible', DEFAULT_VISIBLE));
 let baseStyle = store.get('base', 'sat');
 let is3d = true;
 
-// ---------- Carte ----------
+// ---------- Map ----------
 const ORIGIN = location.href.replace(/[^/]*$/, '');
 const SWISS = { center: [8.23, 46.8], zoom: 6.9, pitch: 0, bearing: 0 };
 const wmts = l => [`https://wmts.geo.admin.ch/1.0.0/${l}/default/current/3857/{z}/{x}/{y}.jpeg`];
 const map = new maplibregl.Map({
   container: 'map',
   attributionControl: { compact: true },
-  // Fluidité : au-delà de 2, l'écran ne paraît pas plus net mais la carte coûte beaucoup plus cher à dessiner.
+  // Smoothness: above 2, the screen doesn't look any sharper but the map costs much more to draw.
   pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
   maxPitch: 75,
   center: SWISS.center, zoom: SWISS.zoom,
@@ -124,7 +124,7 @@ const map = new maplibregl.Map({
     sky: { 'sky-color': '#79aee6', 'horizon-color': '#dcecf9', 'fog-color': '#eef4fa', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.25 }
   }
 });
-// Pas d'échelle de distance : en 3D elle n'a pas de sens, et la recalculer à chaque mouvement faisait saccader la carte.
+// No distance scale: it makes no sense in 3D, and recomputing it on every move made the map stutter.
 
 function applyBase() {
   for (const id of ['sat', 'winter', 'summer']) map.setLayoutProperty(id, 'visibility', id === baseStyle ? 'visible' : 'none');
@@ -137,7 +137,7 @@ function set3d(on) {
   map.easeTo({ pitch: on ? Math.max(map.getPitch(), 55) : 0, duration: 800 });
 }
 
-// ---------- Données ----------
+// ---------- Data ----------
 async function loadData() {
   const res = await fetch('swiss_ski.json');
   const total = +res.headers.get('Content-Length') || 8.3e6;
@@ -237,8 +237,8 @@ function highlight(pts) {
   map.getSource('hl')?.setData({ type: 'FeatureCollection', features: pts ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line(pts) } }] : [] });
 }
 
-// ---------- Caméra ----------
-const wide = () => innerWidth >= 760; // écran large (PC) : la fiche est à gauche, pas en bas
+// ---------- Camera ----------
+const wide = () => innerWidth >= 760; // wide screen (PC): the details panel is on the left, not at the bottom
 const sheetPad = () => wide() ? { top: 80, left: 450, right: 80, bottom: 60 } : { top: 80, left: 40, right: 70, bottom: Math.round(innerHeight * 0.46) };
 function flyToPts(pts) {
   if (!pts || pts.length < 2) return;
@@ -256,12 +256,12 @@ function flyToArea(a) {
   map.flyTo({ center: cam ? cam.center : [a.lon, a.lat], zoom: cam ? Math.min(Math.max(cam.zoom + 0.4, 11.6), 14) : 12.5, pitch: is3d ? 50 : 0, bearing: 0, duration: 1900, essential: true });
 }
 
-// ---------- En direct : pistes ouvertes/fermées (LiftRadar) et webcams (Windy) ----------
-// LiftRadar (https://liftradar.eu) : données CC BY 4.0, mises à jour quelques fois par jour, pas une source officielle.
-// Windy Webcams : nécessite une clé (window.WINDY_KEY, écrite dans config.js au moment de la compilation).
+// ---------- Live: open/closed slopes (LiftRadar) and webcams (Windy) ----------
+// LiftRadar (https://liftradar.eu): CC BY 4.0 data, updated a few times a day, not an official source.
+// Windy Webcams: requires a key (window.WINDY_KEY, written to config.js at build time).
 
 const LR_URL = 'https://liftradar.eu/';
-const LIVE_TTL = 30 * 60e3, CAM_TTL = 8 * 60e3; // les liens d'images Windy expirent après 10 min
+const LIVE_TTL = 30 * 60e3, CAM_TTL = 8 * 60e3; // Windy image links expire after 10 min
 const liveCache = new Map();
 const STATUS = {
   open: { color: '#2dff6e', label: 'Ouverte' },
@@ -278,7 +278,7 @@ function getJSON(url, ttl, opts) {
   return p;
 }
 
-// Station LiftRadar : bulletin + liste des remontées et pistes une à une (quand la source la donne)
+// LiftRadar resort: report + list of lifts and slopes one by one (when the source provides it)
 async function loadResort(id) {
   const report = await getJSON(`${LR_URL}json/ch/${encodeURIComponent(id)}.json`, LIVE_TTL);
   let details = null;
@@ -286,17 +286,17 @@ async function loadResort(id) {
   return { id, report, details };
 }
 
-// « 51 • Weisse Perle » → ['51', 'weisse perle']
+// "51 • Weisse Perle" → ['51', 'weisse perle']
 function splitLR(name) {
   const m = /^(.+?) • (.+)$/.exec(name || '');
   if (!m) return ['', norm(name)];
   const ref = norm(m[1]);
   let n = norm(m[2]);
-  if (ref && n.startsWith(ref + ' ')) n = n.slice(ref.length + 1); // « 4.1 • 4.1 Spalegna »
+  if (ref && n.startsWith(ref + ' ')) n = n.slice(ref.length + 1); // "4.1 • 4.1 Spalegna"
   return [ref, n];
 }
 
-// Relie une piste ou remontée de la carte à celle de LiftRadar : même numéro ou même nom, et altitudes proches.
+// Matches a map slope or lift with the LiftRadar one: same number or same name, and similar altitudes.
 function matchStatus(ours, theirs, isLift) {
   const prepared = theirs.map(x => {
     const [ref, name] = splitLR(x.name);
@@ -315,7 +315,7 @@ function matchStatus(ours, theirs, isLift) {
       let pen = 200;
       if (t.top != null && t.bottom != null && e.top != null && e.bottom != null) {
         pen = Math.abs(e.top - t.top) + Math.abs(e.bottom - t.bottom);
-        if (pen > 400) continue; // même numéro, mais pas au même endroit
+        if (pen > 400) continue; // same number, but not in the same place
       }
       if (byName) pen -= 300;
       if (byRef) pen -= 100;
@@ -331,13 +331,13 @@ const fdate = s => new Date(s + 'T12:00:00').toLocaleDateString('fr-CH', { day: 
 const ftime = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString('fr-CH', { weekday: 'short', hour: '2-digit', minute: '2-digit' }); };
 const ledDot = st => `<span class="led" style="--c:${STATUS[st] ? STATUS[st].color : '#6b7380'}"></span>`;
 
-// Le panneau lumineux : plan des pistes, vallée en bas, un point vert ou rouge par piste et remontée.
+// The illuminated board: slope map, valley at the bottom, a green or red dot per slope and lift.
 function boardSVG(a, runSt, liftSt) {
   const runs = (runsByArea[a.id] || []).map(i => D.runs[i]).filter(r => (r.use === 'downhill' || r.use === 'snow_park') && r.pts.length > 1);
   const lifts = (liftsByArea[a.id] || []).map(i => D.lifts[i]).filter(l => liftOk(l) && l.pts.length > 1);
   if (runs.length + lifts.length < 2) return '';
   const k = Math.cos(a.lat * Math.PI / 180);
-  // Sens de la pente : du haut vers le bas des pistes, tourné pour pointer vers le bas de l'image
+  // Slope direction: from the top to the bottom of the runs, rotated to point toward the bottom of the image
   let vx = 0, vy = 0;
   for (const r of runs) {
     const s = r.pts[0], e = r.pts[r.pts.length - 1], hi = s[2] >= e[2] ? s : e, lo = hi === s ? e : s;
@@ -354,7 +354,7 @@ function boardSVG(a, runSt, liftSt) {
   const X = ([x, y]) => [(ox + (x - x0) * s).toFixed(1), (oy + (y - y0) * s).toFixed(1)];
   const d = q => q.map((p, i) => (i ? 'L' : 'M') + X(p).join(' ')).join('');
   const halo = [], lines = [], dots = [], lit = new Set();
-  // Une piste coupée en plusieurs tronçons n'a qu'un point, sur son plus long tronçon
+  // A slope split into several sections gets only one dot, on its longest section
   all.sort((p, q) => q.o.len - p.o.len);
   for (const { o, q } of all) {
     const lift = !!o.type || !o.use;
@@ -369,7 +369,7 @@ function boardSVG(a, runSt, liftSt) {
     if (!m || lit.has(m.x)) continue;
     lit.add(m.x);
     const st = m.st;
-    // Point : au milieu d'une piste, à la gare du bas d'une remontée
+    // Dot: in the middle of a slope, at the bottom station of a lift
     const p = lift ? (o.pts[0][2] <= o.pts[o.pts.length - 1][2] ? q[0] : q[q.length - 1]) : q[Math.floor(q.length / 2)];
     const [cx, cy] = X(p), col = STATUS[st].color;
     dots.push(`<g ${lift ? 'data-lift' : 'data-run'}="${o.i}"><circle cx="${cx}" cy="${cy}" r="11" fill="transparent"/><circle cx="${cx}" cy="${cy}" r="7" fill="${col}" opacity=".28"/><circle cx="${cx}" cy="${cy}" r="3.6" fill="${col}" stroke="#fff" stroke-opacity=".55" stroke-width=".8"/></g>`);
@@ -378,7 +378,7 @@ function boardSVG(a, runSt, liftSt) {
     <g stroke="#ffffff" stroke-opacity=".16" stroke-width="5.5">${halo.join('')}</g>${lines.join('')}${dots.join('')}</svg>`;
 }
 
-// Bloc « En direct » de la fiche d'une station
+// "Live" section of a resort details page
 function liveHtml(a) {
   if (!a.lr && !window.WINDY_KEY) return '';
   return `<section class="live" id="live">${a.lr ? '<div class="board"><p class="board-wait">Chargement de l\'état des pistes…</p></div>' : ''}</section>
@@ -461,7 +461,7 @@ function camsAfter(a, v) {
   }).catch(() => { v.camsHtml = ''; v.camsAt = Date.now() - CAM_TTL + 60e3; });
 }
 
-// ---------- Fiche (feuille du bas) ----------
+// ---------- Details (bottom sheet) ----------
 const sheet = $('#sheet'), body = $('#shBody');
 let stack = [];
 function setSheet(s) { sheet.dataset.s = s; }
@@ -485,7 +485,7 @@ function back() { if (stack.length > 1) { stack.pop(); render(stack[stack.length
 function closeSheet() { stack = []; setSheet('closed'); highlight(null); }
 $('#shBack').onclick = back;
 $('#shClose').onclick = closeSheet;
-{ // glisser la poignée
+{ // drag the handle
   let y0 = null, t0 = 0, base = 0;
   const g = $('#grab');
   g.addEventListener('pointerdown', e => { y0 = e.clientY; t0 = Date.now(); base = sheet.getBoundingClientRect().top; sheet.classList.add('drag'); g.setPointerCapture(e.pointerId); });
@@ -610,7 +610,7 @@ body.addEventListener('click', e => {
 
 function openArea(a) { show(areaView(a), true); setSheet('peek'); flyToArea(a); }
 
-// ---------- Toucher la carte ----------
+// ---------- Tapping the map ----------
 function segDist(p, a, b) {
   const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
   const t = l2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)) : 0;
@@ -645,7 +645,7 @@ for (const id of ['clusters', 'areas-pt', 'runs-solid', 'runs-dash', 'lifts']) {
   map.on('mouseleave', id, () => (map.getCanvas().style.cursor = ''));
 }
 
-// ---------- Recherche ----------
+// ---------- Search ----------
 const openPanel = id => { $('#' + id).classList.add('open'); };
 const closePanel = id => { $('#' + id).classList.remove('open'); };
 document.querySelectorAll('[data-close]').forEach(b => (b.onclick = () => closePanel(b.dataset.close)));
@@ -671,7 +671,7 @@ $('#results').addEventListener('click', e => {
 ['q', 'region', 'sort'].forEach(id => $('#' + id).addEventListener('input', renderResults));
 $('#openSearch').onclick = () => { renderResults(); openPanel('searchPanel'); };
 
-// ---------- Filtres et fonds ----------
+// ---------- Filters and base maps ----------
 function renderFilters() {
   const tog = c => `<div class="tog"><span class="sw" style="background:${CATS[c].color}"></span><label for="f-${c}">${CATS[c].label}</label><input type="checkbox" id="f-${c}" data-cat="${c}" ${visible.has(c) ? 'checked' : ''}></div>`;
   const bases = [['sat', 'Satellite'], ['winter', 'Carte d’hiver'], ['summer', 'Carte']];
@@ -722,7 +722,7 @@ function toast(msg) {
   clearTimeout(toastT); toastT = setTimeout(() => (toastEl.style.opacity = 0), 1800);
 }
 
-// ---------- Bouton retour Android ----------
+// ---------- Android back button ----------
 window.appBack = () => {
   for (const id of ['searchPanel', 'filterPanel']) if ($('#' + id).classList.contains('open')) { closePanel(id); return true; }
   if (back()) return true;
@@ -730,12 +730,12 @@ window.appBack = () => {
   return false;
 };
 
-// ---------- Touche Échap (PC) : même rôle que le bouton retour Android ----------
+// ---------- Escape key (PC): same role as the Android back button ----------
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !(e.target instanceof HTMLInputElement && e.target.value)) window.appBack();
 });
 
-// ---------- Démarrage ----------
+// ---------- Startup ----------
 const mapReady = new Promise(r => map.on('load', r));
 Promise.all([loadData(), mapReady]).then(() => {
   applyBase();
