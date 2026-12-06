@@ -1,15 +1,15 @@
 # Ski Suisse — Android
 
-La carte 3D (MapLibre GL JS) tourne dans une WebView. Les fichiers de `assets/` sont servis
-par `MainActivity` sur une adresse https locale (`appassets.androidplatform.net`).
+The 3D map (MapLibre GL JS) runs inside a WebView. The files in `assets/` are served
+by `MainActivity` from a local https address (`appassets.androidplatform.net`).
 
-- `assets/index.html`, `assets/app.js` : interface, carte, fiches, recherche, filtres
-- `assets/swiss_ski.json` : données des pistes (© OpenStreetMap / OpenSkiMap, ODbL)
-- `assets/maplibre-gl.js` : MapLibre GL JS 5.24.0 (licence BSD-3)
-- `assets/fonts/` : glyphes Open Sans (licence OFL)
-- Fonds de carte : © swisstopo (satellite, cartes d'hiver et d'été), Esri hors de Suisse
-- Relief : Mapzen / AWS Terrain Tiles
+- `assets/index.html`, `assets/app.js`: interface, map, details pages, search, filters
+- `assets/swiss_ski.json`: slope data (© OpenStreetMap / OpenSkiMap, ODbL)
+- `assets/maplibre-gl.js`: MapLibre GL JS 5.24.0 (BSD-3 license)
+- `assets/fonts/`: Open Sans glyphs (OFL license)
+- Base maps: © swisstopo (satellite, winter and summer maps), Esri outside Switzerland
+- Terrain: Mapzen / AWS Terrain Tiles
 
-Tester l'interface dans un navigateur : `cd assets && python3 -m http.server`, puis ouvrir http://localhost:8000.
+Test the interface in a browser: `cd assets && python3 -m http.server`, then open http://localhost:8000.
 
-Compiler l'APK : `ANDROID_HOME=~/Android/Sdk ./build.sh`
+Build the APK: `ANDROID_HOME=~/Android/Sdk ./build.sh`
