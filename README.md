@@ -23,10 +23,12 @@ Toutes les versions sont dans les [Releases](https://github.com/Zmaxika-ux/SkiSu
 - **Fiche piste** : longueur, dénivelé, pente moyenne et maximale, altitudes de départ et d'arrivée, profil, damage, éclairage de nuit, enneigement artificiel
 - **Fiche remontée** : type (télésiège, télécabine, téléphérique…), débit, durée, vitesse, places, gares aval et amont
 - **Fiche station** : kilomètres par couleur, nombre de remontées, altitudes, liste de toutes les pistes et remontées
+- **État des pistes en direct** : panneau lumineux comme au pied des pistes, avec un point vert (ouverte) ou rouge (fermée) sur chaque piste et remontée, dates de la saison et lien vers les horaires de la station (89 stations suisses)
+- **Webcams** de la station dans sa fiche (si la clé Windy est configurée)
 - **Recherche** par nom ou par canton, tri par kilomètres ou par altitude
 - **Filtres** : pistes alpines par couleur, ski de fond, luge, randonnée
 - **Fonds de carte** : satellite (iPhone, Android et Windows) ; carte d'hiver et carte d'été swisstopo (Android et Windows)
-- **Données des pistes intégrées** : pas besoin de réseau pour les fiches (le fond de carte, lui, se charge par internet)
+- **Données des pistes intégrées** : pas besoin de réseau pour les fiches (le fond de carte, l'état en direct et les webcams, eux, se chargent par internet)
 
 ## 🛠️ Compiler soi-même
 
@@ -60,6 +62,8 @@ Il faut le SDK .NET 10. Le résultat est un seul fichier, `dist/SkiSuisse.exe`, 
 
 La signature Android utilise les secrets `ANDROID_KEYSTORE_BASE64` et `ANDROID_KEYSTORE_PASSWORD` du dépôt (Settings → Secrets and variables → Actions). Sans eux, l'APK est signé avec une clé temporaire et ne peut pas remplacer une version déjà installée.
 
+Les webcams utilisent l'API [Windy Webcams](https://api.windy.com/webcams) : crée une clé gratuite sur [api.windy.com/keys](https://api.windy.com/keys) et ajoute-la dans le secret `WINDY_API_KEY`. Sans ce secret, l'app fonctionne normalement mais n'affiche pas de webcams.
+
 ### Mettre à jour les données des pistes
 
 ```bash
@@ -68,7 +72,10 @@ for f in ski_areas runs lifts; do curl -O https://tiles.openskimap.org/geojson/$
 cd ..
 python3 update_data.py data SkiSuisse/swiss_ski.json
 cp SkiSuisse/swiss_ski.json android/assets/
+python3 liftradar_ids.py SkiSuisse/swiss_ski.json android/assets/swiss_ski.json
 ```
+
+`liftradar_ids.py` relie chaque station à sa fiche [LiftRadar](https://liftradar.eu) (par le nom et la position), pour l'état des pistes en direct.
 
 Le fichier mondial `runs.geojson` pèse environ 850 Mo. Les données actuelles datent du 4 décembre 2026.
 
@@ -79,12 +86,14 @@ Le fichier mondial `runs.geojson` pèse environ 850 Mo. Les données actuelles d
 | `SkiSuisse/SkiMapView.swift` | Carte MapKit 3D, dessin des pistes, détection du toucher |
 | `SkiSuisse/SkiStore.swift` | Chargement des données, sélection, mouvements de caméra |
 | `SkiSuisse/DetailViews.swift` | Fiches station, piste (avec profil) et remontée |
+| `SkiSuisse/LiveViews.swift` | État des pistes en direct (panneau lumineux) et webcams |
 | `SkiSuisse/SearchViews.swift` | Recherche et filtres |
 | `SkiSuisse/Models.swift` | Modèles, couleurs, calculs de pente |
 | `android/src/…/MainActivity.java` | Activité Android, WebView, position |
 | `android/assets/app.js` | Carte MapLibre 3D, fiches, recherche (Android et Windows) |
 | `windows/Program.cs` | Fenêtre Windows qui affiche l'app web |
 | `update_data.py` | Extraction des données suisses depuis OpenSkiMap |
+| `liftradar_ids.py` | Lien entre les stations et LiftRadar (état en direct) |
 | `.github/workflows/main.yml` | Build automatique iPhone, Android et Windows, publication des releases |
 
 ## 📜 Crédits et licences
@@ -93,6 +102,8 @@ Le fichier mondial `runs.geojson` pèse environ 850 Mo. Les données actuelles d
 - Fonds de carte Android et Windows : © [swisstopo](https://www.swisstopo.admin.ch) ; imagerie hors de Suisse : Esri, Maxar, Earthstar Geographics
 - Relief Android et Windows : Mapzen / AWS Terrain Tiles ; carte iPhone : Apple Plans
 - [MapLibre GL JS](https://maplibre.org) (BSD-3) ; police Open Sans (OFL)
+- État des pistes en direct : [LiftRadar](https://liftradar.eu) (CC BY 4.0), d'après [infosnow.ch](https://infosnow.ch/) et les stations. Source non officielle : vérifie toujours auprès de la station
+- Webcams : fournies par [windy.com](https://www.windy.com/)
 
 ## ⚖️ Licence
 
