@@ -2,7 +2,7 @@
 
 **Toutes les pistes et remontées mécaniques de Suisse sur une carte 3D en relief, pour iPhone, Android et Windows.**
 
-🇬🇧 [English version](README.md)
+🌐 **Site web : [zmaxika-ux.github.io/SkiSuisse](https://zmaxika-ux.github.io/SkiSuisse/)** · 🇬🇧 [English version](README.md)
 
 487 stations, environ 12 000 pistes et 2 800 remontées : Zermatt, Verbier, Laax, Davos, Saas-Fee, St. Moritz, les 4 Vallées… Touche une piste pour voir sa longueur, son dénivelé, sa pente et son profil.
 
