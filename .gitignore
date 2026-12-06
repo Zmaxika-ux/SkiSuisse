@@ -1,4 +1,4 @@
-# Compilation
+# Build output
 build/
 out/
 android/out/
@@ -12,18 +12,18 @@ DerivedData/
 *.apk
 *.dSYM.zip
 
-# Clés de signature : ne jamais les publier
+# Signing keys: never publish them
 *.keystore
 *.jks
 *.p12
 *.mobileprovision
 keystore-base64.txt
 
-# Données brutes téléchargées par update_data.py
+# Raw data downloaded for update_data.py
 data/
 *.geojson
 
-# Xcode et systèmes
+# Xcode and OS files
 xcuserdata/
 *.xcuserstate
 .DS_Store
