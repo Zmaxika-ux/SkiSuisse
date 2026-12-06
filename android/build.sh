@@ -1,8 +1,8 @@
 #!/bin/bash
-# Compile SkiSuisse.apk sans Gradle. Prérequis : JDK 17+, Android SDK (build-tools 35, platform android-35).
-# Utilisation : ANDROID_HOME=~/Android/Sdk ./build.sh
+# Builds SkiSuisse.apk without Gradle. Requirements: JDK 17+, Android SDK (build-tools 35, platform android-35).
+# Usage: ANDROID_HOME=~/Android/Sdk ./build.sh
 set -euo pipefail
-: "${ANDROID_HOME:?Définis ANDROID_HOME (dossier du SDK Android)}"
+: "${ANDROID_HOME:?Set ANDROID_HOME (Android SDK folder)}"
 BT="$ANDROID_HOME/build-tools/35.0.1"
 JAR="$ANDROID_HOME/platforms/android-35/android.jar"
 cd "$(dirname "$0")"
@@ -14,7 +14,7 @@ javac -source 8 -target 8 -bootclasspath "$JAR" -d out/classes $(find src -name 
 "$BT/d8" --release --min-api 26 --lib "$JAR" --output out $(find out/classes -name '*.class')
 (cd out && zip -q base.apk classes.dex)
 "$BT/zipalign" -f -p 4 out/base.apk out/aligned.apk
-# Clé de signature : garde-la privée et réutilise toujours la même, sinon les mises à jour ne s'installent pas.
+# Signing key: keep it private and always reuse the same one, otherwise updates will not install.
 [ -f skisuisse.keystore ] || keytool -genkeypair -keystore skisuisse.keystore -alias skisuisse -keyalg RSA -keysize 2048 \
   -validity 10000 -storepass "${KS_PASS:-skisuisse}" -keypass "${KS_PASS:-skisuisse}" -dname "CN=Ski Suisse, C=CH"
 "$BT/apksigner" sign --ks skisuisse.keystore --ks-pass "pass:${KS_PASS:-skisuisse}" --out SkiSuisse.apk out/aligned.apk
