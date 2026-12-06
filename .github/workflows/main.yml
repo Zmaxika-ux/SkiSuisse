@@ -1,4 +1,4 @@
-name: Build iPhone + Android
+name: Build iPhone + Android + Windows
 
 on:
   push:
@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -61,10 +61,28 @@ jobs:
           name: SkiSuisse-apk
           path: android/SkiSuisse.apk
 
+  windows:
+    name: Windows (.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Compiler l'app Windows
+        shell: bash
+        run: dotnet publish windows/SkiSuisse.Windows.csproj -c Release -o dist -p:Version="${VERSION_NAME#v}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SkiSuisse-exe
+          path: dist/SkiSuisse.exe
+
   release:
     name: Publier la release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [ios, android]
+    # Publie ce qui a réussi, même si une plateforme a échoué (par exemple faute de Mac libre chez GitHub).
+    # Relancer ensuite le job raté : la release est complétée.
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
+    needs: [ios, android, windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -76,3 +94,4 @@ jobs:
           files: |
             dist/SkiSuisse.ipa
             dist/SkiSuisse.apk
+            dist/SkiSuisse.exe
