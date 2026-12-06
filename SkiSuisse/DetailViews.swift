@@ -117,6 +117,8 @@ struct AreaDetailView: View {
                 }
                 .controlSize(.large)
 
+                LiveSection(area: area)
+
                 LazyVGrid(columns: statColumns, spacing: 10) {
                     StatTile(title: "Pistes alpines", value: Fmt.km(area.downhillKm), symbol: "figure.skiing.downhill")
                     StatTile(title: "Remontées", value: "\(area.liftCount)", symbol: "cablecar.fill")

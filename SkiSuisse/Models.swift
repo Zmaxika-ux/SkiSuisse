@@ -33,6 +33,8 @@ struct SkiArea: Decodable, Identifiable, Hashable {
     let liftCount: Int
     let liftKm: Double
     let span: Double
+    /// Stations LiftRadar correspondantes (état des pistes en direct), ajoutées par liftradar_ids.py
+    let lr: [String]?
 
     static func == (a: SkiArea, b: SkiArea) -> Bool { a.id == b.id }
     func hash(into h: inout Hasher) { h.combine(id) }
