@@ -2,14 +2,34 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// For search: no accents, capitals or punctuation ("Crans-Montana" → "crans montana").
+// Pour la recherche : sans accents, majuscules ni ponctuation (« Crans-Montana » → « crans montana »).
 const norm = s => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 
-// ---------- Categories ----------
+// ---------- Langues ----------
+// Les traductions sont dans i18n.json (généré par i18n_strings.py) ; la clé est le texte français.
+const LANGS = [['fr', 'Français'], ['de', 'Deutsch'], ['it', 'Italiano'], ['rm', 'Rumantsch'], ['en', 'English']];
+const pickLang = () => {
+  for (const l of navigator.languages || [navigator.language || '']) {
+    const c = String(l).slice(0, 2).toLowerCase();
+    if (LANGS.some(x => x[0] === c)) return c;
+  }
+  return 'en';
+};
+let lang = store.get('lang', null) || pickLang();
+let I18N = {};
+const T = (s, ...a) => String((lang !== 'fr' && I18N[s] && I18N[s][lang]) || s).replace(/\{(\d)\}/g, (_, i) => a[i]);
+const LOCALE = () => ({ fr: 'fr-CH', de: 'de-CH', it: 'it-CH', en: 'en-GB',
+  rm: Intl.DateTimeFormat.supportedLocalesOf('rm').length ? 'rm-CH' : 'de-CH' })[lang];
+const dec = s => lang === 'en' ? s : s.replace('.', ',');
+const nm = a => a.name === 'Sans nom' ? T('Sans nom') : a.name;
+const APP_VERSION = window.APP_VERSION || 'dev';
+const FEEDBACK_TO = window.FEEDBACK_EMAIL || ''; // écrit dans config.js à la compilation (secret FEEDBACK_EMAIL)
+
+// ---------- Catégories ----------
 const CATS = {
   novice:      { label: 'Pistes débutant',        color: '#26b84d' },
   easy:        { label: 'Pistes bleues',          color: '#1a73f2' },
@@ -45,12 +65,12 @@ function catOf(r) {
   return 'tour';
 }
 
-// ---------- Formatting and geometry ----------
-const fkm = v => v >= 10 ? Math.round(v) + ' km' : v.toFixed(1).replace('.', ',') + ' km';
-const fm = v => v >= 1000 ? (v / 1000).toFixed(2).replace('.', ',') + ' km' : v + ' m';
+// ---------- Formatage et géométrie ----------
+const fkm = v => v >= 10 ? Math.round(v) + ' km' : dec(v.toFixed(1)) + ' km';
+const fm = v => v >= 1000 ? dec((v / 1000).toFixed(2)) + ' km' : v + ' m';
 const falt = v => v == null ? '—' : Math.round(v) + ' m';
 const fdur = s => { const m = Math.floor(s / 60), r = s % 60; return m === 0 ? s + ' s' : r ? `${m} min ${r} s` : `${m} min`; };
-const yesno = b => b == null ? null : (b ? 'Oui' : 'Non');
+const yesno = b => b == null ? null : T(b ? 'Oui' : 'Non');
 function hav(a, b) {
   const R = 6371000, r = Math.PI / 180;
   const dl = (b[0] - a[0]) * r, dn = (b[1] - a[1]) * r;
@@ -84,20 +104,20 @@ function boundsOf(pts) {
   return [[c, a], [d, b]];
 }
 
-// ---------- State ----------
+// ---------- État ----------
 let D = null, areas = [], areaById = {}, runsByArea = {}, liftsByArea = {};
 let visible = new Set(store.get('visible', DEFAULT_VISIBLE));
 let baseStyle = store.get('base', 'sat');
 let is3d = true;
 
-// ---------- Map ----------
+// ---------- Carte ----------
 const ORIGIN = location.href.replace(/[^/]*$/, '');
 const SWISS = { center: [8.23, 46.8], zoom: 6.9, pitch: 0, bearing: 0 };
 const wmts = l => [`https://wmts.geo.admin.ch/1.0.0/${l}/default/current/3857/{z}/{x}/{y}.jpeg`];
 const map = new maplibregl.Map({
   container: 'map',
   attributionControl: { compact: true },
-  // Smoothness: above 2, the screen doesn't look any sharper but the map costs much more to draw.
+  // Fluidité : au-delà de 2, l'écran ne paraît pas plus net mais la carte coûte beaucoup plus cher à dessiner.
   pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
   maxPitch: 75,
   center: SWISS.center, zoom: SWISS.zoom,
@@ -124,7 +144,7 @@ const map = new maplibregl.Map({
     sky: { 'sky-color': '#79aee6', 'horizon-color': '#dcecf9', 'fog-color': '#eef4fa', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.25 }
   }
 });
-// No distance scale: it makes no sense in 3D, and recomputing it on every move made the map stutter.
+// Pas d'échelle de distance : en 3D elle n'a pas de sens, et la recalculer à chaque mouvement faisait saccader la carte.
 
 function applyBase() {
   for (const id of ['sat', 'winter', 'summer']) map.setLayoutProperty(id, 'visibility', id === baseStyle ? 'visible' : 'none');
@@ -137,7 +157,7 @@ function set3d(on) {
   map.easeTo({ pitch: on ? Math.max(map.getPitch(), 55) : 0, duration: 800 });
 }
 
-// ---------- Data ----------
+// ---------- Données ----------
 async function loadData() {
   const res = await fetch('swiss_ski.json');
   const total = +res.headers.get('Content-Length') || 8.3e6;
@@ -148,7 +168,7 @@ async function loadData() {
     if (done) break;
     chunks.push(value); got += value.length;
     $('#prog').style.width = Math.min(100, got / total * 100) + '%';
-    $('#progTxt').textContent = (got / 1e6).toFixed(1).replace('.', ',') + ' Mo';
+    $('#progTxt').textContent = T('{0} Mo', dec((got / 1e6).toFixed(1)));
   }
   const buf = new Uint8Array(got); let o = 0;
   for (const c of chunks) { buf.set(c, o); o += c.length; }
@@ -167,8 +187,9 @@ async function loadData() {
     .sort((x, y) => (y.dk - x.dk) || (y.nk - x.nk));
 }
 
-const runTitle = r => r.name ? (r.ref && r.ref !== r.name ? `${r.ref} · ${r.name}` : r.name) : (r.ref ? 'Piste ' + r.ref : CATS[r.cat].label);
-const liftKind = l => LIFTS[l.type] || 'Remontée';
+const catLabel = k => T(CATS[k].label);
+const runTitle = r => r.name ? (r.ref && r.ref !== r.name ? `${r.ref} · ${r.name}` : r.name) : (r.ref ? T('Piste {0}', r.ref) : catLabel(r.cat));
+const liftKind = l => T(LIFTS[l.type] || 'Remontée');
 const liftTitle = l => l.name || (l.ref ? liftKind(l) + ' ' + l.ref : liftKind(l));
 const liftOk = l => !l.status || l.status === 'operating';
 const drop = x => Math.max(0, (x.top || 0) - (x.bottom || 0));
@@ -229,7 +250,7 @@ function applyFilters() {
   ['lifts', 'lifts-case', 'lift-labels'].forEach(id => map.setLayoutProperty(id, 'visibility', lv));
   $('#legend').innerHTML = DIFF_ROWS.slice(1, 4).concat([['freeride', 'Itinéraire'], ['lift', 'Remontée']])
     .filter(([k]) => visible.has(k))
-    .map(([k, l]) => `<span><i style="background:${CATS[k].color}"></i>${l}</span>`).join('');
+    .map(([k, l]) => `<span><i style="background:${CATS[k].color}"></i>${T(l)}</span>`).join('');
   store.set('visible', [...visible]);
 }
 
@@ -237,8 +258,8 @@ function highlight(pts) {
   map.getSource('hl')?.setData({ type: 'FeatureCollection', features: pts ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line(pts) } }] : [] });
 }
 
-// ---------- Camera ----------
-const wide = () => innerWidth >= 760; // wide screen (PC): the details panel is on the left, not at the bottom
+// ---------- Caméra ----------
+const wide = () => innerWidth >= 760; // écran large (PC) : la fiche est à gauche, pas en bas
 const sheetPad = () => wide() ? { top: 80, left: 450, right: 80, bottom: 60 } : { top: 80, left: 40, right: 70, bottom: Math.round(innerHeight * 0.46) };
 function flyToPts(pts) {
   if (!pts || pts.length < 2) return;
@@ -256,12 +277,12 @@ function flyToArea(a) {
   map.flyTo({ center: cam ? cam.center : [a.lon, a.lat], zoom: cam ? Math.min(Math.max(cam.zoom + 0.4, 11.6), 14) : 12.5, pitch: is3d ? 50 : 0, bearing: 0, duration: 1900, essential: true });
 }
 
-// ---------- Live: open/closed slopes (LiftRadar) and webcams (Windy) ----------
-// LiftRadar (https://liftradar.eu): CC BY 4.0 data, updated a few times a day, not an official source.
-// Windy Webcams: requires a key (window.WINDY_KEY, written to config.js at build time).
+// ---------- En direct : pistes ouvertes/fermées (LiftRadar) et webcams (Windy) ----------
+// LiftRadar (https://liftradar.eu) : données CC BY 4.0, mises à jour quelques fois par jour, pas une source officielle.
+// Windy Webcams : nécessite une clé (window.WINDY_KEY, écrite dans config.js au moment de la compilation).
 
 const LR_URL = 'https://liftradar.eu/';
-const LIVE_TTL = 30 * 60e3, CAM_TTL = 8 * 60e3; // Windy image links expire after 10 min
+const LIVE_TTL = 30 * 60e3, CAM_TTL = 8 * 60e3; // les liens d'images Windy expirent après 10 min
 const liveCache = new Map();
 const STATUS = {
   open: { color: '#2dff6e', label: 'Ouverte' },
@@ -278,7 +299,7 @@ function getJSON(url, ttl, opts) {
   return p;
 }
 
-// LiftRadar resort: report + list of lifts and slopes one by one (when the source provides it)
+// Station LiftRadar : bulletin + liste des remontées et pistes une à une (quand la source la donne)
 async function loadResort(id) {
   const report = await getJSON(`${LR_URL}json/ch/${encodeURIComponent(id)}.json`, LIVE_TTL);
   let details = null;
@@ -286,17 +307,17 @@ async function loadResort(id) {
   return { id, report, details };
 }
 
-// "51 • Weisse Perle" → ['51', 'weisse perle']
+// « 51 • Weisse Perle » → ['51', 'weisse perle']
 function splitLR(name) {
   const m = /^(.+?) • (.+)$/.exec(name || '');
   if (!m) return ['', norm(name)];
   const ref = norm(m[1]);
   let n = norm(m[2]);
-  if (ref && n.startsWith(ref + ' ')) n = n.slice(ref.length + 1); // "4.1 • 4.1 Spalegna"
+  if (ref && n.startsWith(ref + ' ')) n = n.slice(ref.length + 1); // « 4.1 • 4.1 Spalegna »
   return [ref, n];
 }
 
-// Matches a map slope or lift with the LiftRadar one: same number or same name, and similar altitudes.
+// Relie une piste ou remontée de la carte à celle de LiftRadar : même numéro ou même nom, et altitudes proches.
 function matchStatus(ours, theirs, isLift) {
   const prepared = theirs.map(x => {
     const [ref, name] = splitLR(x.name);
@@ -315,7 +336,7 @@ function matchStatus(ours, theirs, isLift) {
       let pen = 200;
       if (t.top != null && t.bottom != null && e.top != null && e.bottom != null) {
         pen = Math.abs(e.top - t.top) + Math.abs(e.bottom - t.bottom);
-        if (pen > 400) continue; // same number, but not in the same place
+        if (pen > 400) continue; // même numéro, mais pas au même endroit
       }
       if (byName) pen -= 300;
       if (byRef) pen -= 100;
@@ -327,17 +348,17 @@ function matchStatus(ours, theirs, isLift) {
   return out;
 }
 
-const fdate = s => new Date(s + 'T12:00:00').toLocaleDateString('fr-CH', { day: 'numeric', month: 'long', year: 'numeric' });
-const ftime = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString('fr-CH', { weekday: 'short', hour: '2-digit', minute: '2-digit' }); };
+const fdate = s => new Date(s + 'T12:00:00').toLocaleDateString(LOCALE(), { day: 'numeric', month: 'long', year: 'numeric' });
+const ftime = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString(LOCALE(), { weekday: 'short', hour: '2-digit', minute: '2-digit' }); };
 const ledDot = st => `<span class="led" style="--c:${STATUS[st] ? STATUS[st].color : '#6b7380'}"></span>`;
 
-// The illuminated board: slope map, valley at the bottom, a green or red dot per slope and lift.
+// Le panneau lumineux : plan des pistes, vallée en bas, un point vert ou rouge par piste et remontée.
 function boardSVG(a, runSt, liftSt) {
   const runs = (runsByArea[a.id] || []).map(i => D.runs[i]).filter(r => (r.use === 'downhill' || r.use === 'snow_park') && r.pts.length > 1);
   const lifts = (liftsByArea[a.id] || []).map(i => D.lifts[i]).filter(l => liftOk(l) && l.pts.length > 1);
   if (runs.length + lifts.length < 2) return '';
   const k = Math.cos(a.lat * Math.PI / 180);
-  // Slope direction: from the top to the bottom of the runs, rotated to point toward the bottom of the image
+  // Sens de la pente : du haut vers le bas des pistes, tourné pour pointer vers le bas de l'image
   let vx = 0, vy = 0;
   for (const r of runs) {
     const s = r.pts[0], e = r.pts[r.pts.length - 1], hi = s[2] >= e[2] ? s : e, lo = hi === s ? e : s;
@@ -354,7 +375,7 @@ function boardSVG(a, runSt, liftSt) {
   const X = ([x, y]) => [(ox + (x - x0) * s).toFixed(1), (oy + (y - y0) * s).toFixed(1)];
   const d = q => q.map((p, i) => (i ? 'L' : 'M') + X(p).join(' ')).join('');
   const halo = [], lines = [], dots = [], lit = new Set();
-  // A slope split into several sections gets only one dot, on its longest section
+  // Une piste coupée en plusieurs tronçons n'a qu'un point, sur son plus long tronçon
   all.sort((p, q) => q.o.len - p.o.len);
   for (const { o, q } of all) {
     const lift = !!o.type || !o.use;
@@ -369,7 +390,7 @@ function boardSVG(a, runSt, liftSt) {
     if (!m || lit.has(m.x)) continue;
     lit.add(m.x);
     const st = m.st;
-    // Dot: in the middle of a slope, at the bottom station of a lift
+    // Point : au milieu d'une piste, à la gare du bas d'une remontée
     const p = lift ? (o.pts[0][2] <= o.pts[o.pts.length - 1][2] ? q[0] : q[q.length - 1]) : q[Math.floor(q.length / 2)];
     const [cx, cy] = X(p), col = STATUS[st].color;
     dots.push(`<g ${lift ? 'data-lift' : 'data-run'}="${o.i}"><circle cx="${cx}" cy="${cy}" r="11" fill="transparent"/><circle cx="${cx}" cy="${cy}" r="7" fill="${col}" opacity=".28"/><circle cx="${cx}" cy="${cy}" r="3.6" fill="${col}" stroke="#fff" stroke-opacity=".55" stroke-width=".8"/></g>`);
@@ -378,10 +399,10 @@ function boardSVG(a, runSt, liftSt) {
     <g stroke="#ffffff" stroke-opacity=".16" stroke-width="5.5">${halo.join('')}</g>${lines.join('')}${dots.join('')}</svg>`;
 }
 
-// "Live" section of a resort details page
+// Bloc « En direct » de la fiche d'une station
 function liveHtml(a) {
   if (!a.lr && !window.WINDY_KEY) return '';
-  return `<section class="live" id="live">${a.lr ? '<div class="board"><p class="board-wait">Chargement de l\'état des pistes…</p></div>' : ''}</section>
+  return `<section class="live" id="live">${a.lr ? `<div class="board"><p class="board-wait">${T("Chargement de l'état des pistes…")}</p></div>` : ''}</section>
     ${window.WINDY_KEY ? '<section id="cams"></section>' : ''}`;
 }
 
@@ -392,7 +413,7 @@ function liveAfter(a, v) {
     else Promise.allSettled(a.lr.map(loadResort)).then(rs => {
       const ok = rs.filter(r => r.status === 'fulfilled').map(r => r.value);
       v.liveHtml = ok.length ? liveBlock(a, ok)
-        : '<div class="board"><p class="board-wait">État des pistes indisponible pour le moment (pas de connexion ?).</p></div>';
+        : `<div class="board"><p class="board-wait">${T('État des pistes indisponible pour le moment (pas de connexion ?).')}</p></div>`;
       draw(v.liveHtml);
     });
   }
@@ -406,13 +427,14 @@ function liveBlock(a, resorts) {
   const many = resorts.length > 1;
   const reports = resorts.map(({ report: r }) => {
     const st = r.status === 'open' ? 'open' : r.status === 'closed' ? 'closed' : null;
-    const season = r.season && (r.season.opens?.date || r.season.closes?.date)
-      ? `Saison : ${r.season.opens?.date ? 'du ' + fdate(r.season.opens.date) : ''}${r.season.closes?.date ? ' au ' + fdate(r.season.closes.date) : ''}` : '';
-    const km = r.slopes?.total_km ? ` · ${fkm(r.slopes.open_km || 0)} / ${fkm(r.slopes.total_km)}` : '';
+    const o = r.season?.opens?.date, c = r.season?.closes?.date;
+    const season = o && c ? T('Saison : du {0} au {1}', fdate(o), fdate(c)) : o ? T('Saison : dès le {0}', fdate(o)) : c ? T("Saison : jusqu'au {0}", fdate(c)) : '';
+    // Certains bulletins ne donnent pas les km ouverts (0 alors que des pistes sont ouvertes) : on n'affiche alors que le total
+    const km = !r.slopes?.total_km ? '' : !r.slopes.open_km && r.slopes.open ? ` · ${fkm(r.slopes.total_km)}` : ` · ${fkm(r.slopes.open_km || 0)} / ${fkm(r.slopes.total_km)}`;
     return `<div class="lr-row">
-      <div class="lr-h">${ledDot(st)}<b>${esc(many ? r.name : st === 'open' ? 'Station ouverte' : st === 'closed' ? 'Station fermée' : 'Pas de bulletin')}</b>
-        ${many ? `<small>${st === 'open' ? 'ouverte' : st === 'closed' ? 'fermée' : 'pas de bulletin'}</small>` : ''}</div>
-      <div class="lr-n"><span>Remontées <b>${r.lifts?.open ?? '—'}/${r.lifts?.total ?? '—'}</b></span><span>Pistes <b>${r.slopes?.open ?? '—'}/${r.slopes?.total ?? '—'}</b>${km}</span></div>
+      <div class="lr-h">${ledDot(st)}<b>${esc(many ? r.name : T(st === 'open' ? 'Station ouverte' : st === 'closed' ? 'Station fermée' : 'Pas de bulletin'))}</b>
+        ${many ? `<small>${T(st === 'open' ? 'ouverte' : st === 'closed' ? 'fermée' : 'pas de bulletin')}</small>` : ''}</div>
+      <div class="lr-n"><span>${T('Remontées')} <b>${r.lifts?.open ?? '—'}/${r.lifts?.total ?? '—'}</b></span><span>${T('Pistes')} <b>${r.slopes?.open ?? '—'}/${r.slopes?.total ?? '—'}</b>${km}</span></div>
       ${season ? `<small class="lr-s">${esc(season)}</small>` : ''}
     </div>`;
   }).join('');
@@ -427,14 +449,15 @@ function liveBlock(a, resorts) {
   }
   const web = a.web || resorts.map(r => r.report.website).find(Boolean);
   return `<div class="board">
-      <div class="board-top"><b>État des pistes</b><small>${updated ? 'Bulletin ' + esc(ftime(updated)) : ''}</small></div>
+      <div class="board-top"><b>${T('État des pistes')}</b><small>${updated ? esc(T('Bulletin {0}', ftime(updated))) : ''}</small></div>
       ${reports}
-      ${board || (slopes.length + lifts.length ? '' : '<p class="board-wait">Le détail piste par piste n\'est pas publié pour cette station.</p>')}
-      ${board ? `<div class="lr-legend">${ledDot('open')}${counts.open} ouvertes ${ledDot('closed')}${counts.closed} fermées${counts.preparation ? ` ${ledDot('preparation')}${counts.preparation} en préparation` : ''}</div>` : ''}
+      ${board || (slopes.length + lifts.length ? '' : `<p class="board-wait">${T("Le détail piste par piste n'est pas publié pour cette station.")}</p>`)}
+      ${board ? `<div class="lr-legend">${ledDot('open')}${T('{0} ouvertes', counts.open)} ${ledDot('closed')}${T('{0} fermées', counts.closed)}${counts.preparation ? ` ${ledDot('preparation')}${T('{0} en préparation', counts.preparation)}` : ''}</div>` : ''}
     </div>
-    <div class="info"><div><span>Horaires des remontées</span><b>${web ? `<a href="${esc(web)}" target="_blank" rel="noopener">Site de la station ›</a>` : 'Non publiés'}</b></div></div>
-    ${slopes.length + lifts.length ? `<details class="lr-all"><summary>Toutes les remontées et pistes du bulletin</summary>${list('Remontées', lifts)}${list('Pistes', slopes)}</details>` : ''}
-    <p class="note">État en direct : ${[...credits].map(([u, n]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join(', ')}. Source non officielle, mise à jour quelques fois par jour : vérifie auprès de la station avant de partir. Les points sur le plan sont placés en reliant les pistes par leur numéro, certaines restent sans point.</p>`;
+    <div class="info"><div><span>${T('Horaires des remontées')}</span><b>${web ? `<a href="${esc(web)}" target="_blank" rel="noopener">${T('Site de la station ›')}</a>` : T('Non publiés')}</b></div></div>
+    ${slopes.length + lifts.length ? `<details class="lr-all"><summary>${T('Toutes les remontées et pistes du bulletin')}</summary>${list(T('Remontées'), lifts)}${list(T('Pistes'), slopes)}</details>` : ''}
+    <p class="note">${T('État en direct : {0}. Source non officielle, mise à jour quelques fois par jour : vérifie auprès de la station avant de partir. Les points sur le plan sont placés en reliant les pistes par leur numéro, certaines restent sans point.',
+      [...credits].map(([u, n]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`).join(', '))}</p>`;
 }
 
 // ---------- Webcams (Windy) ----------
@@ -452,16 +475,18 @@ function camsAfter(a, v) {
   getJSON(url, CAM_TTL, { headers: { 'x-windy-api-key': window.WINDY_KEY } }).then(j => {
     const cams = (j.webcams || []).filter(w => w.status === 'active' && w.images?.current?.preview);
     v.camsAt = Date.now();
-    v.camsHtml = cams.length ? `<h3 class="cams-h">Webcams</h3>
+    v.camsHtml = cams.length ? `<h3 class="cams-h">${T('Webcams')}</h3>
       <div class="cams">${cams.map(w => `<a class="cam" href="${esc(w.urls?.detail || 'https://www.windy.com/webcams/' + w.webcamId)}" target="_blank" rel="noopener">
         <img src="${esc(w.images.current.preview)}" alt="" loading="lazy" decoding="async"><span>${esc(w.title)}</span>
         ${w.lastUpdatedOn ? `<small>${esc(ftime(w.lastUpdatedOn))}</small>` : ''}</a>`).join('')}</div>
-      <p class="note">Webcams fournies par <a href="https://www.windy.com/" target="_blank" rel="noopener">windy.com</a> — <a href="https://www.windy.com/webcams/add" target="_blank" rel="noopener">ajouter une webcam</a>. Touche une image pour la voir en grand et en accéléré.</p>` : '';
+      <p class="note">${T('Webcams fournies par {0} — {1}. Touche une image pour la voir en grand et en accéléré.',
+        '<a href="https://www.windy.com/" target="_blank" rel="noopener">windy.com</a>',
+        `<a href="https://www.windy.com/webcams/add" target="_blank" rel="noopener">${T('ajouter une webcam')}</a>`)}</p>` : '';
     draw();
   }).catch(() => { v.camsHtml = ''; v.camsAt = Date.now() - CAM_TTL + 60e3; });
 }
 
-// ---------- Details (bottom sheet) ----------
+// ---------- Fiche (feuille du bas) ----------
 const sheet = $('#sheet'), body = $('#shBody');
 let stack = [];
 function setSheet(s) { sheet.dataset.s = s; }
@@ -485,7 +510,7 @@ function back() { if (stack.length > 1) { stack.pop(); render(stack[stack.length
 function closeSheet() { stack = []; setSheet('closed'); highlight(null); }
 $('#shBack').onclick = back;
 $('#shClose').onclick = closeSheet;
-{ // drag the handle
+{ // glisser la poignée
   let y0 = null, t0 = 0, base = 0;
   const g = $('#grab');
   g.addEventListener('pointerdown', e => { y0 = e.clientY; t0 = Date.now(); base = sheet.getBoundingClientRect().top; sheet.classList.add('drag'); g.setPointerCapture(e.pointerId); });
@@ -519,22 +544,22 @@ function areaView(a, tab = 0) {
   let q = '';
   const v = {
     html: () => `
-      <h2>${esc(a.name)}</h2><p class="sub">${esc(a.sub)}</p>
-      <div class="btns"><button class="btn" data-act="fly">Vue 3D</button>${a.web ? `<a class="btn alt" href="${esc(a.web)}" target="_blank" rel="noopener">Site web</a>` : ''}</div>
+      <h2>${esc(nm(a))}</h2><p class="sub">${esc(a.sub)}</p>
+      <div class="btns"><button class="btn" data-act="fly">${T('Vue 3D')}</button>${a.web ? `<a class="btn alt" href="${esc(a.web)}" target="_blank" rel="noopener">${T('Site web')}</a>` : ''}</div>
       ${liveHtml(a)}
-      <div class="grid">${tile('Pistes alpines', fkm(a.dk))}${tile('Remontées', a.liftCount)}${tile('Altitude', `${falt(a.minE)} – ${falt(a.maxE)}`)}${a.nk > 0 ? tile('Ski de fond', fkm(a.nk)) : tile('Dénivelé', falt((a.maxE || 0) - (a.minE || 0)))}</div>
-      ${rows.map(([k, l, s]) => `<div class="dbar"><span class="dot" style="background:${CATS[k].color}"></span><span>${l}</span><span class="tr"><i style="width:${Math.max(3, s.km / maxKm * 100)}%;background:${CATS[k].color}"></i></span><small>${s.n} · ${fkm(s.km)}</small></div>`).join('')}
-      <div class="seg"><button data-tab="0" class="${tab === 0 ? 'on' : ''}">Pistes (${runs.length})</button><button data-tab="1" class="${tab === 1 ? 'on' : ''}">Remontées (${lifts.length})</button></div>
-      <input class="field" id="aq" type="search" placeholder="Filtrer par nom ou numéro" value="${esc(q)}">
+      <div class="grid">${tile(T('Pistes alpines'), fkm(a.dk))}${tile(T('Remontées'), a.liftCount)}${tile(T('Altitude'), `${falt(a.minE)} – ${falt(a.maxE)}`)}${a.nk > 0 ? tile(T('Ski de fond'), fkm(a.nk)) : tile(T('Dénivelé'), falt((a.maxE || 0) - (a.minE || 0)))}</div>
+      ${rows.map(([k, l, s]) => `<div class="dbar"><span class="dot" style="background:${CATS[k].color}"></span><span>${T(l)}</span><span class="tr"><i style="width:${Math.max(3, s.km / maxKm * 100)}%;background:${CATS[k].color}"></i></span><small>${s.n} · ${fkm(s.km)}</small></div>`).join('')}
+      <div class="seg"><button data-tab="0" class="${tab === 0 ? 'on' : ''}">${T('Pistes ({0})', runs.length)}</button><button data-tab="1" class="${tab === 1 ? 'on' : ''}">${T('Remontées ({0})', lifts.length)}</button></div>
+      <input class="field" id="aq" type="search" placeholder="${esc(T('Filtrer par nom ou numéro'))}" value="${esc(q)}">
       <div id="alist"></div>
-      <p class="note">Données : © contributeurs OpenStreetMap, via OpenSkiMap.</p>`,
+      <p class="note">${T('Données : © contributeurs OpenStreetMap, via OpenSkiMap.')}</p>`,
     after: () => {
       const list = () => {
         const f = norm(q);
         const html = tab === 0
-          ? runs.filter(r => !f || norm(runTitle(r)).includes(f)).map(r => `<button class="row" data-run="${r.i}">${badge(r.cat, r.ref)}<span class="t"><b>${esc(runTitle(r))}</b><small>${fm(r.len)} · ${drop(r)} m de dénivelé</small></span>›</button>`).join('')
+          ? runs.filter(r => !f || norm(runTitle(r)).includes(f)).map(r => `<button class="row" data-run="${r.i}">${badge(r.cat, r.ref)}<span class="t"><b>${esc(runTitle(r))}</b><small>${fm(r.len)} · ${T('{0} m de dénivelé', drop(r))}</small></span>›</button>`).join('')
           : lifts.filter(l => !f || norm(liftTitle(l)).includes(f)).map(l => `<button class="row" data-lift="${l.i}"><span class="badge" style="background:${CATS.lift.color};color:#111">▲</span><span class="t"><b>${esc(liftTitle(l))}</b><small>${esc(liftKind(l))} · ${fm(l.len)} · +${drop(l)} m</small></span>›</button>`).join('');
-        $('#alist').innerHTML = html || '<p class="empty">Rien à afficher</p>';
+        $('#alist').innerHTML = html || `<p class="empty">${T('Rien à afficher')}</p>`;
       };
       list();
       $('#aq').oninput = e => { q = e.target.value; list(); };
@@ -555,12 +580,12 @@ function runView(r) {
     pts: r.pts,
     html: () => `
       <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">${badge(r.cat, r.ref, true)}
-        <div><h2>${esc(runTitle(r))}</h2><p class="sub" style="margin:0">${esc([CATS[r.cat].label, area && area.name].filter(Boolean).join(' · '))}</p></div></div>
-      <div class="btns"><button class="btn" data-act="fly" style="background:${r.cat === 'advanced' ? '#444' : col}">Voir la piste en 3D</button></div>
-      <div class="grid">${tile('Longueur', fm(r.len))}${tile('Dénivelé', drop(r) + ' m')}${tile('Pente moyenne', Math.round(total > 0 ? drop(r) / total * 100 : 0) + ' %')}${tile('Pente max', Math.round(maxSlope(prof)) + ' %')}${tile('Départ', falt(r.top))}${tile('Arrivée', falt(r.bottom))}</div>
-      ${prof.length > 1 ? `<strong>Profil</strong><div class="prof" id="prof"></div>` : ''}
-      ${infoRows([['Type', CATS[r.cat].label], ['Préparation', GROOM[r.groom] || r.groom], ['Éclairée la nuit', yesno(r.lit)], ['Enneigement artificiel', yesno(r.snow)]])}
-      <p class="note">Altitudes issues d'un modèle de terrain : elles peuvent différer de quelques mètres du balisage officiel. Données © OpenStreetMap / OpenSkiMap.</p>`,
+        <div><h2>${esc(runTitle(r))}</h2><p class="sub" style="margin:0">${esc([catLabel(r.cat), area && nm(area)].filter(Boolean).join(' · '))}</p></div></div>
+      <div class="btns"><button class="btn" data-act="fly" style="background:${r.cat === 'advanced' ? '#444' : col}">${T('Voir la piste en 3D')}</button></div>
+      <div class="grid">${tile(T('Longueur'), fm(r.len))}${tile(T('Dénivelé'), drop(r) + ' m')}${tile(T('Pente moyenne'), Math.round(total > 0 ? drop(r) / total * 100 : 0) + ' %')}${tile(T('Pente max'), Math.round(maxSlope(prof)) + ' %')}${tile(T('Départ'), falt(r.top))}${tile(T('Arrivée'), falt(r.bottom))}</div>
+      ${prof.length > 1 ? `<strong>${T('Profil')}</strong><div class="prof" id="prof"></div>` : ''}
+      ${infoRows([[T('Type'), catLabel(r.cat)], [T('Préparation'), GROOM[r.groom] ? T(GROOM[r.groom]) : r.groom], [T('Éclairée la nuit'), yesno(r.lit)], [T('Enneigement artificiel'), yesno(r.snow)]])}
+      <p class="note">${T("Altitudes issues d'un modèle de terrain : elles peuvent différer de quelques mètres du balisage officiel. Données © OpenStreetMap / OpenSkiMap.")}</p>`,
     after: () => { if (prof.length > 1) drawProfile($('#prof'), prof, r.cat === 'advanced' ? '#666' : col); },
     fly: () => flyToPts(r.pts)
   };
@@ -575,25 +600,28 @@ function drawProfile(el, prof, col) {
   const xt = [0, dx / 2, dx];
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".5"/><stop offset="1" stop-color="${col}" stop-opacity=".04"/></linearGradient></defs>
     ${ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}" stroke="currentColor" stroke-opacity=".12"/><text x="${L - 6}" y="${Y(t) + 4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${t}</text>`).join('')}
-    ${xt.map(d => `<text x="${X(d)}" y="${H - 6}" text-anchor="${d === 0 ? 'start' : d === dx ? 'end' : 'middle'}" font-size="11" fill="currentColor" opacity=".6">${(d / 1000).toFixed(1).replace('.', ',')} km</text>`).join('')}
+    ${xt.map(d => `<text x="${X(d)}" y="${H - 6}" text-anchor="${d === 0 ? 'start' : d === dx ? 'end' : 'middle'}" font-size="11" fill="currentColor" opacity=".6">${dec((d / 1000).toFixed(1))} km</text>`).join('')}
     <path d="${path}L${X(dx)} ${H - B}L${L} ${H - B}Z" fill="url(#pg)"/><path d="${path}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
 }
 
 function liftView(l) {
   const area = l.areas.map(id => areaById[id]).find(Boolean);
-  const tiles = [tile('Longueur', fm(l.len)), tile('Dénivelé', '+' + drop(l) + ' m'), tile('Gare aval', falt(l.bottom)), tile('Gare amont', falt(l.top))];
-  if (l.dur > 0) tiles.push(tile('Durée du trajet', fdur(l.dur)), tile('Vitesse moyenne', (l.len / l.dur).toFixed(1).replace('.', ',') + ' m/s'));
-  if (l.cap) tiles.push(tile('Débit', l.cap + ' pers./h'));
-  if (l.occ) tiles.push(tile('Places', l.occ));
+  const tiles = () => {
+    const t = [tile(T('Longueur'), fm(l.len)), tile(T('Dénivelé'), '+' + drop(l) + ' m'), tile(T('Gare aval'), falt(l.bottom)), tile(T('Gare amont'), falt(l.top))];
+    if (l.dur > 0) t.push(tile(T('Durée du trajet'), fdur(l.dur)), tile(T('Vitesse moyenne'), dec((l.len / l.dur).toFixed(1)) + ' m/s'));
+    if (l.cap) t.push(tile(T('Débit'), T('{0} pers./h', l.cap)));
+    if (l.occ) t.push(tile(T('Places'), l.occ));
+    return t;
+  };
   return {
     pts: l.pts,
     html: () => `
       <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><span class="badge" style="width:44px;height:44px;background:${CATS.lift.color};color:#111;font-size:18px">▲</span>
-        <div><h2>${esc(liftTitle(l))}</h2><p class="sub" style="margin:0">${esc([liftKind(l), area && area.name].filter(Boolean).join(' · '))}</p></div></div>
-      <div class="btns"><button class="btn" data-act="fly" style="background:#e08a00">Voir en 3D</button></div>
-      <div class="grid">${tiles.join('')}</div>
-      ${infoRows([['Chauffé', yesno(l.heat)], ['Bulle de protection', yesno(l.bubble)]])}
-      <p class="note">Débit, durée et places sont saisis par la communauté OpenStreetMap et peuvent manquer.</p>`,
+        <div><h2>${esc(liftTitle(l))}</h2><p class="sub" style="margin:0">${esc([liftKind(l), area && nm(area)].filter(Boolean).join(' · '))}</p></div></div>
+      <div class="btns"><button class="btn" data-act="fly" style="background:#e08a00">${T('Voir en 3D')}</button></div>
+      <div class="grid">${tiles().join('')}</div>
+      ${infoRows([[T('Chauffé'), yesno(l.heat)], [T('Bulle de protection'), yesno(l.bubble)]])}
+      <p class="note">${T('Débit, durée et places sont saisis par la communauté OpenStreetMap et peuvent manquer.')}</p>`,
     fly: () => flyToPts(l.pts)
   };
 }
@@ -610,7 +638,7 @@ body.addEventListener('click', e => {
 
 function openArea(a) { show(areaView(a), true); setSheet('peek'); flyToArea(a); }
 
-// ---------- Tapping the map ----------
+// ---------- Toucher la carte ----------
 function segDist(p, a, b) {
   const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
   const t = l2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)) : 0;
@@ -645,7 +673,7 @@ for (const id of ['clusters', 'areas-pt', 'runs-solid', 'runs-dash', 'lifts']) {
   map.on('mouseleave', id, () => (map.getCanvas().style.cursor = ''));
 }
 
-// ---------- Search ----------
+// ---------- Recherche ----------
 const openPanel = id => { $('#' + id).classList.add('open'); };
 const closePanel = id => { $('#' + id).classList.remove('open'); };
 document.querySelectorAll('[data-close]').forEach(b => (b.onclick = () => closePanel(b.dataset.close)));
@@ -655,11 +683,11 @@ function renderResults() {
   if (s === 'alt') list = list.slice().sort((x, y) => (y.maxE || 0) - (x.maxE || 0));
   if (s === 'az') list = list.slice().sort((x, y) => x.name.localeCompare(y.name, 'fr'));
   const dots = a => ['easy', 'intermediate', 'advanced'].map(k => a.runs['downhill:' + k] ? `<span><i style="background:${CATS[k].color}"></i>${a.runs['downhill:' + k].n}</span>` : '').join('');
-  $('#results').innerHTML = `<div class="count">${list.length} stations</div>` + list.map(a => `
+  $('#results').innerHTML = `<div class="count">${T('{0} stations', list.length)}</div>` + list.map(a => `
     <button class="row" data-area="${esc(a.id)}">
       <span class="ar-ic" style="background:${a.dk > 0 ? '#d71920' : '#00a9b0'}"><svg class="ic" viewBox="0 0 24 24"><path d="M3 20 10 8l4 6 3-4 4 10z"/></svg></span>
-      <span class="t"><b>${esc(a.name)}</b><small>${esc(a.sub)}</small><span class="mini">${dots(a)}</span></span>
-      <span class="ar-r"><b>${a.dk > 0 ? fkm(a.dk) : fkm(a.nk)}</b>${a.liftCount} remontées<br>↑ ${falt(a.maxE)}</span>
+      <span class="t"><b>${esc(nm(a))}</b><small>${esc(a.sub)}</small><span class="mini">${dots(a)}</span></span>
+      <span class="ar-r"><b>${a.dk > 0 ? fkm(a.dk) : fkm(a.nk)}</b>${T('{0} remontées', a.liftCount)}<br>↑ ${falt(a.maxE)}</span>
     </button>`).join('');
 }
 $('#results').addEventListener('click', e => {
@@ -671,18 +699,18 @@ $('#results').addEventListener('click', e => {
 ['q', 'region', 'sort'].forEach(id => $('#' + id).addEventListener('input', renderResults));
 $('#openSearch').onclick = () => { renderResults(); openPanel('searchPanel'); };
 
-// ---------- Filters and base maps ----------
+// ---------- Filtres et fonds ----------
 function renderFilters() {
-  const tog = c => `<div class="tog"><span class="sw" style="background:${CATS[c].color}"></span><label for="f-${c}">${CATS[c].label}</label><input type="checkbox" id="f-${c}" data-cat="${c}" ${visible.has(c) ? 'checked' : ''}></div>`;
+  const tog = c => `<div class="tog"><span class="sw" style="background:${CATS[c].color}"></span><label for="f-${c}">${catLabel(c)}</label><input type="checkbox" id="f-${c}" data-cat="${c}" ${visible.has(c) ? 'checked' : ''}></div>`;
   const bases = [['sat', 'Satellite'], ['winter', 'Carte d’hiver'], ['summer', 'Carte']];
   $('#filters').innerHTML = `
-    <p class="sec">Fond de carte</p><div class="choice">${bases.map(([k, l]) => `<button data-base="${k}" class="${baseStyle === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <p class="sec">Ski alpin</p>${ALPINE.map(tog).join('')}
-    <p class="sec">Autres</p>${OTHER.map(tog).join('')}
-    <div class="btns" style="margin-top:16px"><button class="btn alt" data-all="1">Tout afficher</button><button class="btn alt" data-all="0">Par défaut</button></div>
-    <p class="note">${matchMedia('(pointer: fine)').matches
+    <p class="sec">${T('Fond de carte')}</p><div class="choice">${bases.map(([k, l]) => `<button data-base="${k}" class="${baseStyle === k ? 'on' : ''}">${T(l)}</button>`).join('')}</div>
+    <p class="sec">${T('Ski alpin')}</p>${ALPINE.map(tog).join('')}
+    <p class="sec">${T('Autres')}</p>${OTHER.map(tog).join('')}
+    <div class="btns" style="margin-top:16px"><button class="btn alt" data-all="1">${T('Tout afficher')}</button><button class="btn alt" data-all="0">${T('Par défaut')}</button></div>
+    <p class="note">${T(matchMedia('(pointer: fine)').matches
       ? 'Clique sur une piste ou une remontée pour voir sa fiche. Clic droit et glisser : incliner et tourner la carte.'
-      : 'Touche une piste ou une remontée pour voir sa fiche. À deux doigts : glisse vers le haut pour incliner la carte, tourne pour pivoter.'}</p>`;
+      : 'Touche une piste ou une remontée pour voir sa fiche. À deux doigts : glisse vers le haut pour incliner la carte, tourne pour pivoter.')}</p>`;
 }
 $('#filters').addEventListener('change', e => {
   const c = e.target.dataset.cat; if (!c) return;
@@ -700,19 +728,19 @@ $('#btnStyle').onclick = () => {
   const order = ['sat', 'winter', 'summer'];
   baseStyle = order[(order.indexOf(baseStyle) + 1) % order.length];
   store.set('base', baseStyle); applyBase();
-  toast({ sat: 'Satellite', winter: 'Carte d’hiver', summer: 'Carte' }[baseStyle]);
+  toast(T({ sat: 'Satellite', winter: 'Carte d’hiver', summer: 'Carte' }[baseStyle]));
 };
 $('#btn3d').onclick = () => set3d(!is3d);
 $('#btnHome').onclick = () => map.flyTo({ ...SWISS, duration: 1500 });
 
 $('#btnLocate').onclick = () => {
-  if (!navigator.geolocation) return toast('Position indisponible');
-  toast('Recherche de ta position…');
+  if (!navigator.geolocation) return toast(T('Position indisponible'));
+  toast(T('Recherche de ta position…'));
   navigator.geolocation.getCurrentPosition(pos => {
     const ll = [pos.coords.longitude, pos.coords.latitude];
     map.getSource('me')?.setData({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: ll } });
     map.flyTo({ center: ll, zoom: 14, pitch: is3d ? 55 : 0, duration: 1600 });
-  }, () => toast('Position refusée ou introuvable'), { enableHighAccuracy: true, timeout: 15000 });
+  }, () => toast(T('Position refusée ou introuvable')), { enableHighAccuracy: true, timeout: 15000 });
 };
 
 let toastEl = null, toastT = 0;
@@ -722,22 +750,64 @@ function toast(msg) {
   clearTimeout(toastT); toastT = setTimeout(() => (toastEl.style.opacity = 0), 1800);
 }
 
-// ---------- Android back button ----------
+// ---------- Réglages : langue et avis ----------
+let fbDraft = '';
+function applyStatic() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(e => (e.textContent = T(e.dataset.t)));
+  document.querySelectorAll('[data-ta]').forEach(e => e.setAttribute('aria-label', T(e.dataset.ta)));
+}
+function renderSettings() {
+  $('#settings').innerHTML = `
+    <p class="sec">${T('Langue')}</p>
+    <div class="choice langs">${LANGS.map(([c, n]) => `<button data-lang="${c}" class="${c === lang ? 'on' : ''}" lang="${c}">${n}</button>`).join('')}</div>
+    ${lang === 'rm' ? `<p class="note">${T('Le romanche est traduit au mieux : signale-nous les erreurs !')}</p>` : ''}
+    ${FEEDBACK_TO ? `<p class="sec">${T('Ton avis')}</p>
+    <p style="margin:8px 0 10px">${T('Une idée, un bug, une station qui manque ? Dis-le-nous !')}</p>
+    <textarea class="field area" id="fbText" rows="5" placeholder="${esc(T('Écris ton message ici…'))}">${esc(fbDraft)}</textarea>
+    <div class="btns" style="margin-top:10px"><button class="btn" id="fbSend">${T('Envoyer par e-mail')}</button></div>
+    <p class="note">${T("Ton app mail s'ouvre avec ton message : il ne reste qu'à l'envoyer.")}</p>` : ''}
+    <p class="sec">${T('À propos')}</p>
+    <p class="note">Ski Suisse · ${T('Version {0}', esc(APP_VERSION))}<br>${T('Carte 3D des pistes de ski suisses. Données © OpenStreetMap / OpenSkiMap, swisstopo, LiftRadar, Windy.')}</p>`;
+}
+function setLang(l) {
+  lang = l; store.set('lang', l);
+  applyStatic(); renderSettings();
+  if (D) { applyFilters(); if ($('#searchPanel').classList.contains('open')) renderResults(); }
+  for (const v of stack) { delete v.liveHtml; delete v.camsHtml; }
+  if (stack.length) render(body.scrollTop);
+}
+function sendFeedback() {
+  const ua = navigator.userAgent, android = /Android ([\d.]+)/.exec(ua);
+  const device = android ? 'Android ' + android[1] : /Windows/.test(ua) ? 'Windows' : navigator.platform;
+  const text = `${$('#fbText').value.trim()}\n\n—\nSki Suisse ${APP_VERSION} · ${T('Appareil')} : ${device} · ${T('Langue')} : ${lang}`;
+  location.href = `mailto:${FEEDBACK_TO}?subject=${encodeURIComponent(T('Avis sur Ski Suisse'))}&body=${encodeURIComponent(text)}`;
+}
+$('#settings').addEventListener('click', e => {
+  const b = e.target.closest('[data-lang]');
+  if (b) { if ($('#fbText')) fbDraft = $('#fbText').value; setLang(b.dataset.lang); }
+  else if (e.target.closest('#fbSend')) sendFeedback();
+});
+$('#settings').addEventListener('input', e => { if (e.target.id === 'fbText') fbDraft = e.target.value; });
+$('#btnSettings').onclick = () => { renderSettings(); openPanel('settingsPanel'); };
+
+// ---------- Bouton retour Android ----------
 window.appBack = () => {
-  for (const id of ['searchPanel', 'filterPanel']) if ($('#' + id).classList.contains('open')) { closePanel(id); return true; }
+  for (const id of ['searchPanel', 'filterPanel', 'settingsPanel']) if ($('#' + id).classList.contains('open')) { closePanel(id); return true; }
   if (back()) return true;
   if (sheet.dataset.s !== 'closed') { closeSheet(); return true; }
   return false;
 };
 
-// ---------- Escape key (PC): same role as the Android back button ----------
+// ---------- Touche Échap (PC) : même rôle que le bouton retour Android ----------
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !(e.target instanceof HTMLInputElement && e.target.value)) window.appBack();
 });
 
-// ---------- Startup ----------
+// ---------- Démarrage ----------
 const mapReady = new Promise(r => map.on('load', r));
-Promise.all([loadData(), mapReady]).then(() => {
+const i18nReady = fetch('i18n.json').then(r => r.json()).then(j => { I18N = j; }).catch(() => {}).then(applyStatic);
+Promise.all([loadData(), mapReady, i18nReady]).then(() => {
   applyBase();
   addDataLayers();
   $('#loading').remove();
@@ -746,6 +816,6 @@ Promise.all([loadData(), mapReady]).then(() => {
   $('#region').insertAdjacentHTML('beforeend', regions.map(r => `<option>${esc(r)}</option>`).join(''));
   map.easeTo({ pitch: 45, duration: 1200 });
 }).catch(err => {
-  $('#loading').innerHTML = `<div><strong>Erreur de chargement</strong><p>${esc(err && err.message)}</p></div>`;
+  $('#loading').innerHTML = `<div><strong>${T('Erreur de chargement')}</strong><p>${esc(err && err.message)}</p></div>`;
 });
 }
