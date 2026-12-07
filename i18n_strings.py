@@ -1,13 +1,13 @@
-"""Traductions de Ski Suisse (iPhone, Android et Windows).
+"""Ski Suisse translations (iPhone, Android and Windows).
 
-La clé est le texte français ; chaque ligne donne [anglais, allemand, italien, romanche].
-{0}, {1}… sont remplacés par des valeurs (nombres, noms, liens).
-Après une modification :  python3 i18n_strings.py   (écrit SkiSuisse/i18n.json et android/assets/i18n.json)
+The key is the French text; each row gives [English, German, Italian, Romansh].
+{0}, {1}… are replaced by values (numbers, names, links).
+After a change:  python3 i18n_strings.py   (writes SkiSuisse/i18n.json and android/assets/i18n.json)
 """
 import json, os
 
 S = {
-# --- Général
+# --- General
 "Rechercher une station": ["Search for a resort", "Skigebiet suchen", "Cerca una stazione", "Tschertgar in lieu da skis"],
 "Fond de carte": ["Base map", "Kartenhintergrund", "Sfondo della mappa", "Fund da la charta"],
 "Filtres": ["Filters", "Filter", "Filtri", "Filters"],
@@ -26,7 +26,7 @@ S = {
 "Sans nom": ["Unnamed", "Ohne Namen", "Senza nome", "Senza num"],
 "Rien à afficher": ["Nothing to show", "Nichts anzuzeigen", "Niente da mostrare", "Nagut da mussar"],
 
-# --- Catégories et difficultés
+# --- Categories and difficulties
 "Pistes débutant": ["Beginner slopes", "Anfängerpisten", "Piste per principianti", "Pistas per principiants"],
 "Pistes bleues": ["Blue slopes", "Blaue Pisten", "Piste blu", "Pistas blauas"],
 "Pistes rouges": ["Red slopes", "Rote Pisten", "Piste rosse", "Pistas cotschnas"],
@@ -50,7 +50,7 @@ S = {
 "Non classée": ["Unclassified", "Nicht klassiert", "Non classificata", "Betg classifitgada"],
 "Piste {0}": ["Slope {0}", "Piste {0}", "Pista {0}", "Pista {0}"],
 
-# --- Remontées
+# --- Lifts
 "Remontée": ["Lift", "Lift", "Impianto", "Pendiculara"],
 "Téléphérique": ["Cable car", "Luftseilbahn", "Funivia", "Pendiculara"],
 "Télécabine": ["Gondola", "Gondelbahn", "Cabinovia", "Telecabina"],
@@ -65,7 +65,7 @@ S = {
 "Funiculaire": ["Funicular", "Standseilbahn", "Funicolare", "Funicular"],
 "Train de montagne": ["Mountain railway", "Bergbahn (Zug)", "Treno di montagna", "Tren da muntogna"],
 
-# --- Préparation des pistes
+# --- Grooming
 "Classique": ["Classic", "Klassisch", "Classico", "Classic"],
 "Skating": ["Skating", "Skating", "Skating", "Skating"],
 "Classique + skating": ["Classic + skating", "Klassisch + Skating", "Classico + skating", "Classic + skating"],
@@ -73,7 +73,7 @@ S = {
 "Bosses": ["Moguls", "Buckelpiste", "Gobbe", "Bigniuns"],
 "Tracée en motoneige": ["Tracked by snowmobile", "Mit Motorschlitten gespurt", "Tracciata con motoslitta", "Fatg cun scooter da naiv"],
 
-# --- Fiche station
+# --- Resort page
 "Site web": ["Website", "Website", "Sito web", "Pagina d'internet"],
 "Pistes alpines": ["Alpine slopes", "Alpine Pisten", "Piste alpine", "Pistas alpinas"],
 "Remontées": ["Lifts", "Anlagen", "Impianti", "Pendicularas"],
@@ -88,7 +88,7 @@ S = {
 "{0} m de dénivelé": ["{0} m vertical drop", "{0} m Höhendifferenz", "{0} m di dislivello", "{0} m differenza d'autezza"],
 "{0} de pistes": ["{0} of slopes", "{0} Pisten", "{0} di piste", "{0} pistas"],
 
-# --- Fiche piste
+# --- Slope page
 "Voir la piste en 3D": ["See the slope in 3D", "Piste in 3D ansehen", "Vedi la pista in 3D", "Guardar la pista en 3D"],
 "Longueur": ["Length", "Länge", "Lunghezza", "Lunghezza"],
 "Pente moyenne": ["Average gradient", "Mittlere Steilheit", "Pendenza media", "Pendenza media"],
@@ -106,7 +106,7 @@ S = {
     "Le altitudini provengono da un modello del terreno e possono differire di qualche metro dalla segnaletica ufficiale. Dati © OpenStreetMap / OpenSkiMap.",
     "Las autezzas derivan d'in model dal terren e pon divergiar in pèr meters da la signalisaziun uffiziala. Datas © OpenStreetMap / OpenSkiMap."],
 
-# --- Fiche remontée
+# --- Lift page
 "Voir en 3D": ["See in 3D", "In 3D ansehen", "Vedi in 3D", "Guardar en 3D"],
 "Gare aval": ["Bottom station", "Talstation", "Stazione a valle", "Staziun da la val"],
 "Gare amont": ["Top station", "Bergstation", "Stazione a monte", "Staziun dal piz"],
@@ -123,7 +123,7 @@ S = {
     "Portata, durata e posti sono inseriti dalla comunità OpenStreetMap e possono mancare.",
     "Capacitad, durada e plazzas vegnan endatadas da la cuminanza OpenStreetMap e pon mancar."],
 
-# --- Recherche
+# --- Search
 "Stations suisses": ["Swiss resorts", "Schweizer Skigebiete", "Stazioni svizzere", "Lieus da skis svizzers"],
 "{0} stations": ["{0} resorts", "{0} Skigebiete", "{0} stazioni", "{0} lieus da skis"],
 "{0} remontées": ["{0} lifts", "{0} Anlagen", "{0} impianti", "{0} pendicularas"],
@@ -136,7 +136,7 @@ S = {
 "Nom (A–Z)": ["Name (A–Z)", "Name (A–Z)", "Nome (A–Z)", "Num (A–Z)"],
 "Canton": ["Canton", "Kanton", "Cantone", "Chantun"],
 
-# --- Affichage et fonds de carte
+# --- Display and base maps
 "Affichage": ["Display", "Anzeige", "Visualizzazione", "Visualisaziun"],
 "Satellite": ["Satellite", "Satellit", "Satellite", "Satellit"],
 "Satellite + noms": ["Satellite + names", "Satellit + Namen", "Satellite + nomi", "Satellit + nums"],
@@ -163,7 +163,7 @@ S = {
     "Tocca una pista o un impianto sulla mappa per vederne i dettagli. Inclina la mappa con due dita per la vista 3D.",
     "Tutga ina pista u pendiculara sin la charta per vesair ils detagls. Inclinescha la charta cun dus dets per la vista 3D."],
 
-# --- Position
+# --- Location
 "Position indisponible": ["Location unavailable", "Standort nicht verfügbar", "Posizione non disponibile", "Posiziun betg disponibla"],
 "Recherche de ta position…": ["Finding your location…", "Dein Standort wird gesucht…", "Ricerca della tua posizione…", "Tia posiziun vegn tschertgada…"],
 "Position refusée ou introuvable": ["Location denied or not found", "Standort verweigert oder nicht gefunden", "Posizione negata o non trovata", "Posiziun refusada u betg chattada"],
@@ -175,7 +175,7 @@ S = {
     "Per vederti sulla mappa, consenti a Ski Suisse di usare la tua posizione nelle impostazioni dell'iPhone.",
     "Per ta vesair sin la charta, lubescha a Ski Suisse d'utilisar tia posiziun en ils parameters da l'iPhone."],
 
-# --- État des pistes en direct
+# --- Live slope status
 "Chargement de l'état des pistes…": ["Loading slope status…", "Pistenstatus wird geladen…", "Caricamento dello stato delle piste…", "Il stadi da las pistas vegn chargià…"],
 "État des pistes indisponible pour le moment (pas de connexion ?).": ["Slope status unavailable right now (no connection?).", "Pistenstatus zurzeit nicht verfügbar (keine Verbindung?).", "Stato delle piste al momento non disponibile (nessuna connessione?).", "Il stadi da las pistas n'è actualmain betg disponibel (nagina connexiun?)."],
 "État des pistes": ["Slope status", "Pistenstatus", "Stato delle piste", "Stadi da las pistas"],
@@ -212,7 +212,7 @@ S = {
     "Webcam fornite da {0} — {1}. Tocca un'immagine per vederla in grande e in time-lapse.",
     "Webcams messas a disposiziun da {0} — {1}. Tutga in maletg per al vesair grond ed en accelerà."],
 
-# --- Réglages et avis
+# --- Settings and feedback
 "Réglages": ["Settings", "Einstellungen", "Impostazioni", "Parameters"],
 "Langue": ["Language", "Sprache", "Lingua", "Lingua"],
 "Ton avis": ["Your feedback", "Deine Meinung", "Il tuo parere", "Tia opiniun"],
