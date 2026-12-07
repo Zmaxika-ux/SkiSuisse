@@ -1,6 +1,6 @@
-// Réglages remplis par la compilation sur GitHub (voir .github/workflows/main.yml) :
-// WINDY_KEY vient du secret WINDY_API_KEY (webcams), FEEDBACK_EMAIL du secret FEEDBACK_EMAIL (bouton « Donner mon avis »),
-// APP_VERSION du numéro de la release. Vides ici : sans eux, l'app marche mais sans webcams ni bouton d'avis.
+// Filled in by the GitHub build (see .github/workflows/main.yml):
+// WINDY_KEY comes from the WINDY_API_KEY secret (webcams), FEEDBACK_EMAIL from the FEEDBACK_EMAIL secret (feedback button),
+// APP_VERSION from the release number. Left empty here: without them the app works, but shows no webcams and no feedback button.
 window.WINDY_KEY = '';
 window.FEEDBACK_EMAIL = '';
 window.APP_VERSION = 'dev';
