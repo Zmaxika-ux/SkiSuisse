@@ -32,28 +32,28 @@ struct SearchView: View {
                             .buttonStyle(.plain)
                     }
                 } header: {
-                    Text("\(results.count) stations")
+                    Text(L("{0} stations", results.count))
                 }
             }
             .listStyle(.plain)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
                         prompt: "Zermatt, Verbier, Laax…")
-            .navigationTitle("Stations suisses")
+            .navigationTitle(L("Stations suisses"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Fermer") { dismiss() }
+                    Button(L("Fermer")) { dismiss() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
-                        Picker("Trier", selection: $sort) {
-                            Text("Plus de kilomètres").tag(0)
-                            Text("Plus haute altitude").tag(1)
-                            Text("Nom (A–Z)").tag(2)
+                        Picker(L("Trier"), selection: $sort) {
+                            Text(L("Plus de kilomètres")).tag(0)
+                            Text(L("Plus haute altitude")).tag(1)
+                            Text(L("Nom (A–Z)")).tag(2)
                         }
                         Divider()
-                        Picker("Canton", selection: $region) {
-                            Text("Toute la Suisse").tag(String?.none)
+                        Picker(L("Canton"), selection: $region) {
+                            Text(L("Toute la Suisse")).tag(String?.none)
                             ForEach(store.regions, id: \.self) { r in
                                 Text(r).tag(String?.some(r))
                             }
@@ -81,7 +81,7 @@ struct AreaRow: View {
             .frame(width: 40, height: 40)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(area.name).font(.body.weight(.medium)).lineLimit(2)
+                Text(area.displayName).font(.body.weight(.medium)).lineLimit(2)
                 if !area.subtitle.isEmpty {
                     Text(area.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
@@ -98,7 +98,7 @@ struct AreaRow: View {
             VStack(alignment: .trailing, spacing: 3) {
                 Text(area.downhillKm > 0 ? Fmt.km(area.downhillKm) : Fmt.km(area.nordicKm))
                     .font(.subheadline.weight(.semibold).monospacedDigit())
-                Text("\(area.liftCount) remontées").font(.caption).foregroundStyle(.secondary)
+                Text(L("{0} remontées", area.liftCount)).font(.caption).foregroundStyle(.secondary)
                 if let m = area.maxE {
                     Text("↑ \(Int(m.rounded())) m").font(.caption).foregroundStyle(.secondary)
                 }
@@ -119,22 +119,22 @@ struct FiltersView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Ski alpin") { ForEach(alpine) { row($0) } }
-                Section("Autres") { ForEach(other) { row($0) } }
+                Section(L("Ski alpin")) { ForEach(alpine) { row($0) } }
+                Section(L("Autres")) { ForEach(other) { row($0) } }
                 Section {
-                    Button("Tout afficher") { store.visible = Set(LineCategory.allCases) }
-                    Button("Par défaut") { store.visible = LineCategory.defaultVisible }
+                    Button(L("Tout afficher")) { store.visible = Set(LineCategory.allCases) }
+                    Button(L("Par défaut")) { store.visible = LineCategory.defaultVisible }
                 }
                 Section {
-                    Text("Touche une piste ou une remontée sur la carte pour voir sa fiche. Incline la carte à deux doigts pour la vue 3D.")
+                    Text(L("Touche une piste ou une remontée sur la carte pour voir sa fiche. Incline la carte à deux doigts pour la vue 3D."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle("Affichage")
+            .navigationTitle(L("Affichage"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button("OK") { dismiss() }.bold() }
+                ToolbarItem(placement: .topBarTrailing) { Button(L("OK")) { dismiss() }.bold() }
             }
         }
     }

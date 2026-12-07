@@ -1,7 +1,7 @@
 import SwiftUI
 import CoreLocation
 
-// MARK: - Live: open / closed slopes (LiftRadar, CC BY 4.0) and webcams (Windy)
+// MARK: - En direct : pistes ouvertes / fermées (LiftRadar, CC BY 4.0) et webcams (Windy)
 // LiftRadar (https://liftradar.eu) n'est pas une source officielle : bulletins repris des stations quelques fois par jour.
 
 struct LRReport: Decodable {
@@ -92,7 +92,7 @@ enum LiveStatus {
     }
 }
 
-// MARK: - Download (cached in memory: LiftRadar 30 min, Windy 8 min because its image links expire after 10 min)
+// MARK: - Téléchargement (gardé en mémoire : LiftRadar 30 min, Windy 8 min car ses liens d'images expirent après 10 min)
 
 actor LiveCache {
     static let shared = LiveCache()
@@ -141,7 +141,7 @@ enum LiveAPI {
     }
 }
 
-// MARK: - Match map slopes with those in the report (same number or same name, similar altitudes)
+// MARK: - Relier les pistes de la carte à celles du bulletin (même numéro ou même nom, altitudes proches)
 
 enum LiveMatch {
     struct Piece {
@@ -153,7 +153,7 @@ enum LiveMatch {
         let diff: String?
     }
 
-    /// "51 • Weisse Perle" → ("51", "weisse perle")
+    /// « 51 • Weisse Perle » → ("51", "weisse perle")
     static func split(_ full: String) -> (ref: String, name: String) {
         guard let r = full.range(of: " • ") else { return ("", full.searchKey) }
         let ref = String(full[..<r.lowerBound]).searchKey
@@ -191,7 +191,7 @@ enum LiveMatch {
                 var pen = 200.0
                 if let tt = t.top, let tb = t.bottom, let et = e.top, let eb = e.bottom {
                     pen = abs(Double(et) - tt) + abs(Double(eb) - tb)
-                    if pen > 400 { continue } // same number, but not in the same place
+                    if pen > 400 { continue } // même numéro, mais pas au même endroit
                 }
                 if byName { pen -= 300 }
                 if byRef { pen -= 100 }
@@ -207,7 +207,7 @@ enum LiveMatch {
     }
 }
 
-// MARK: - The illuminated board: slope map, valley at the bottom, a green or red dot per slope and lift
+// MARK: - Le panneau lumineux : plan des pistes, vallée en bas, un point vert ou rouge par piste et remontée
 
 struct BoardGeometry {
     struct Line {
@@ -227,7 +227,7 @@ struct BoardGeometry {
 
     init(runs: [Run], lifts: [Lift], lat: Double, runStatus: [String: LRItem], liftStatus: [String: LRItem]) {
         let k = cos(lat * .pi / 180)
-        // Slope direction (from the top to the bottom of the runs), rotated to point toward the bottom of the image
+        // Sens de la pente (du haut vers le bas des pistes), tourné pour pointer vers le bas de l'image
         var vx = 0.0, vy = 0.0
         for r in runs where r.pts.count > 1 {
             let s = r.pts[0], e = r.pts[r.pts.count - 1]
@@ -268,7 +268,7 @@ struct BoardGeometry {
         size = CGSize(width: 1, height: bh / bw)
         func unit(_ p: CGPoint) -> CGPoint { CGPoint(x: (p.x - x0) / bw, y: (p.y - y0) / bw) }
 
-        // A slope split into several sections gets only one dot, on its longest section
+        // Une piste coupée en plusieurs tronçons n'a qu'un point, sur son plus long tronçon
         var lit = Set<String>()
         for it in items.sorted(by: { $0.len > $1.len }) {
             let pts = it.pts.map(unit)
@@ -345,7 +345,7 @@ enum LiveFmt {
         frac.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         guard let d = frac.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return nil }
         let out = DateFormatter()
-        out.locale = Locale(identifier: "fr_CH")
+        out.locale = Lang.locale
         out.dateFormat = "EEE HH:mm"
         return out.string(from: d)
     }
@@ -359,14 +359,14 @@ enum LiveFmt {
         p.dateFormat = "yyyy-MM-dd"
         guard let d = p.date(from: s) else { return nil }
         let out = DateFormatter()
-        out.locale = Locale(identifier: "fr_CH")
+        out.locale = Lang.locale
         out.timeZone = zone
         out.dateFormat = "d MMMM yyyy"
         return out.string(from: d)
     }
 }
 
-// MARK: - "Live" section of a resort details page
+// MARK: - Bloc « En direct » de la fiche d'une station
 
 struct LiveSection: View {
     @EnvironmentObject var store: SkiStore
@@ -393,7 +393,7 @@ struct LiveSection: View {
         .task(id: area.id) { await load() }
     }
 
-    // MARK: Loading
+    // MARK: Chargement
 
     private func load() async {
         if hasLive, resorts == nil {
@@ -431,20 +431,20 @@ struct LiveSection: View {
         return min(20, max(4, Int((r / 1000 + 1.5).rounded())))
     }
 
-    // MARK: Views
+    // MARK: Vues
 
     private var statusCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text("État des pistes").font(.headline)
+                Text(L("État des pistes")).font(.headline)
                 Spacer()
                 if let t = LiveFmt.time(resorts?.compactMap({ $0.report.lifts_updated_at }).max()) {
-                    Text("Bulletin \(t)").font(.caption).foregroundStyle(mute)
+                    Text(L("Bulletin {0}", t)).font(.caption).foregroundStyle(mute)
                 }
             }
             if let resorts {
                 if resorts.isEmpty {
-                    Text("État des pistes indisponible pour le moment (pas de connexion ?).")
+                    Text(L("État des pistes indisponible pour le moment (pas de connexion ?)."))
                         .font(.subheadline).foregroundStyle(mute)
                 }
                 ForEach(resorts) { r in resortRow(r, many: resorts.count > 1) }
@@ -452,13 +452,13 @@ struct LiveSection: View {
                     StatusBoardView(geo: board)
                     legend(board)
                 } else if !resorts.isEmpty && resorts.allSatisfy({ $0.details == nil }) {
-                    Text("Le détail piste par piste n'est pas publié pour cette station.")
+                    Text(L("Le détail piste par piste n'est pas publié pour cette station."))
                         .font(.subheadline).foregroundStyle(mute)
                 }
             } else {
                 HStack(spacing: 8) {
                     ProgressView().tint(ink)
-                    Text("Chargement de l'état des pistes…").font(.subheadline).foregroundStyle(mute)
+                    Text(L("Chargement de l'état des pistes…")).font(.subheadline).foregroundStyle(mute)
                 }
             }
         }
@@ -469,20 +469,21 @@ struct LiveSection: View {
 
     private func resortRow(_ r: LiveResort, many: Bool) -> some View {
         let st = LiveStatus(r.report.status)
-        let word = st == .open ? "ouverte" : st == .closed ? "fermée" : "pas de bulletin"
+        let word = L(st == .open ? "ouverte" : st == .closed ? "fermée" : "pas de bulletin")
+        let title = L(st == .open ? "Station ouverte" : st == .closed ? "Station fermée" : "Pas de bulletin")
         return VStack(alignment: .leading, spacing: 3) {
             Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1)
             HStack(spacing: 8) {
                 Led(color: st?.color)
-                Text(many ? r.report.name : (st == nil ? "Pas de bulletin" : "Station \(word)")).font(.subheadline.bold())
+                Text(many ? r.report.name : title).font(.subheadline.bold())
                 if many {
                     Spacer()
                     Text(word).font(.caption).foregroundStyle(mute)
                 }
             }
             HStack(spacing: 16) {
-                Text("Remontées ") + Text(count(r.report.lifts)).bold()
-                Text("Pistes ") + Text(count(r.report.slopes)).bold() + Text(km(r.report.slopes))
+                Text(L("Remontées") + " ") + Text(count(r.report.lifts)).bold()
+                Text(L("Pistes") + " ") + Text(count(r.report.slopes)).bold() + Text(km(r.report.slopes))
             }
             .font(.subheadline)
             if let s = season(r.report.season) {
@@ -497,24 +498,28 @@ struct LiveSection: View {
 
     private func km(_ c: LRReport.Count?) -> String {
         guard let total = c?.total_km, total > 0 else { return "" }
+        // Certains bulletins ne donnent pas les km ouverts (0 alors que des pistes sont ouvertes) : on n'affiche que le total
+        if (c?.open_km ?? 0) == 0 && (c?.open ?? 0) > 0 { return " · \(Fmt.km(total))" }
         return " · \(Fmt.km(c?.open_km ?? 0)) / \(Fmt.km(total))"
     }
 
     private func season(_ s: LRReport.Season?) -> String? {
         let from = LiveFmt.day(s?.opens?.date), to = LiveFmt.day(s?.closes?.date)
         if from == nil && to == nil { return nil }
-        return "Saison :" + (from.map { " du \($0)" } ?? "") + (to.map { " au \($0)" } ?? "")
+        if let from, let to { return L("Saison : du {0} au {1}", from, to) }
+        if let from { return L("Saison : dès le {0}", from) }
+        return L("Saison : jusqu'au {0}", to ?? "")
     }
 
     private func legend(_ b: BoardGeometry) -> some View {
         HStack(spacing: 6) {
             Led(color: LiveStatus.open.color)
-            Text("\(b.counts[.open] ?? 0) ouvertes").padding(.trailing, 8)
+            Text(L("{0} ouvertes", b.counts[.open] ?? 0)).padding(.trailing, 8)
             Led(color: LiveStatus.closed.color)
-            Text("\(b.counts[.closed] ?? 0) fermées")
+            Text(L("{0} fermées", b.counts[.closed] ?? 0))
             if let p = b.counts[.preparation], p > 0 {
                 Led(color: LiveStatus.preparation.color).padding(.leading, 8)
-                Text("\(p) en préparation")
+                Text(L("{0} en préparation", p))
             }
         }
         .font(.footnote)
@@ -528,12 +533,12 @@ struct LiveSection: View {
 
     private var hoursRow: some View {
         HStack {
-            Text("Horaires des remontées").foregroundStyle(.secondary)
+            Text(L("Horaires des remontées")).foregroundStyle(.secondary)
             Spacer()
             if let url = webURL {
-                Link(destination: url) { Text("Site de la station ›").bold() }
+                Link(destination: url) { Text(L("Site de la station ›")).bold() }
             } else {
-                Text("Non publiés").bold()
+                Text(L("Non publiés")).bold()
             }
         }
         .font(.subheadline)
@@ -544,14 +549,14 @@ struct LiveSection: View {
     private func bulletinList(_ resorts: [LiveResort]) -> some View {
         let lifts = resorts.flatMap { $0.details?.lifts ?? [] }
         let slopes = resorts.flatMap { $0.details?.slopes ?? [] }
-        return DisclosureGroup("Toutes les remontées et pistes du bulletin") {
+        return DisclosureGroup(L("Toutes les remontées et pistes du bulletin")) {
             VStack(alignment: .leading, spacing: 5) {
                 if !lifts.isEmpty {
-                    Text("Remontées").font(.subheadline.bold()).foregroundStyle(.secondary).padding(.top, 6)
+                    Text(L("Remontées")).font(.subheadline.bold()).foregroundStyle(.secondary).padding(.top, 6)
                     ForEach(Array(lifts.enumerated()), id: \.offset) { _, x in itemRow(x) }
                 }
                 if !slopes.isEmpty {
-                    Text("Pistes").font(.subheadline.bold()).foregroundStyle(.secondary).padding(.top, 6)
+                    Text(L("Pistes")).font(.subheadline.bold()).foregroundStyle(.secondary).padding(.top, 6)
                     ForEach(Array(slopes.enumerated()), id: \.offset) { _, x in itemRow(x) }
                 }
             }
@@ -577,19 +582,18 @@ struct LiveSection: View {
                 links.append("[\(host.replacingOccurrences(of: "www.", with: ""))](\(u))")
             }
         }
-        let md = "État en direct : " + links.joined(separator: ", ")
-            + ". Source non officielle, mise à jour quelques fois par jour : vérifie auprès de la station avant de partir."
-            + " Les points sur le plan sont placés en reliant les pistes par leur numéro, certaines restent sans point."
+        let md = L("État en direct : {0}. Source non officielle, mise à jour quelques fois par jour : vérifie auprès de la station avant de partir. Les points sur le plan sont placés en reliant les pistes par leur numéro, certaines restent sans point.",
+                   links.joined(separator: ", "))
         return Text((try? AttributedString(markdown: md)) ?? AttributedString(md))
             .font(.footnote)
             .foregroundStyle(.secondary)
     }
 
     private var webcamStrip: some View {
-        let md = "Webcams fournies par [windy.com](https://www.windy.com/) — [ajouter une webcam](https://www.windy.com/webcams/add)."
-            + " Touche une image pour la voir en grand et en accéléré."
+        let md = L("Webcams fournies par {0} — {1}. Touche une image pour la voir en grand et en accéléré.",
+                   "[windy.com](https://www.windy.com/)", "[\(L("ajouter une webcam"))](https://www.windy.com/webcams/add)")
         return VStack(alignment: .leading, spacing: 8) {
-            Text("Webcams").font(.headline)
+            Text(L("Webcams")).font(.headline)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     ForEach(cams) { cam in

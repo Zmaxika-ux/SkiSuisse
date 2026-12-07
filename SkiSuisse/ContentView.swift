@@ -17,6 +17,8 @@ struct ContentView: View {
     @EnvironmentObject var store: SkiStore
     @State private var showSearch = false
     @State private var showFilters = false
+    @State private var showSettings = false
+    @AppStorage(Lang.key) private var langCode: String?
     @State private var showLocationAlert = false
     @Environment(\.openURL) private var openURL
     @State private var pendingArea: SkiArea?
@@ -35,6 +37,7 @@ struct ContentView: View {
             }
             .padding(.horizontal, 12)
             .padding(.top, 4)
+            .id(langCode) // nouvelle langue : les boutons sont redessinés
 
             if !store.loaded {
                 loadingCard
@@ -58,13 +61,16 @@ struct ContentView: View {
                 .environmentObject(store)
                 .presentationDetents([.medium, .large])
         }
-        .alert("Position désactivée", isPresented: $showLocationAlert) {
-            Button("Ouvrir les réglages") {
+        .sheet(isPresented: $showSettings) {
+            SettingsView()
+        }
+        .alert(L("Position désactivée"), isPresented: $showLocationAlert) {
+            Button(L("Ouvrir les réglages")) {
                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
             }
-            Button("Annuler", role: .cancel) {}
+            Button(L("Annuler"), role: .cancel) {}
         } message: {
-            Text("Pour te voir sur la carte, autorise Ski Suisse à utiliser ta position dans les réglages de l'iPhone.")
+            Text(L("Pour te voir sur la carte, autorise Ski Suisse à utiliser ta position dans les réglages de l'iPhone."))
         }
         .onChange(of: store.selection?.id) { _, new in
             if new == nil { store.highlight(nil, nil) }
@@ -82,7 +88,7 @@ struct ContentView: View {
         Button { present { showSearch = true } } label: {
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass")
-                Text("Rechercher une station")
+                Text(L("Rechercher une station"))
                     .foregroundStyle(.secondary)
                 Spacer()
                 Image(systemName: "figure.skiing.downhill")
@@ -91,8 +97,8 @@ struct ContentView: View {
             .font(.body)
             .padding(.horizontal, 16)
             .frame(height: 48)
-            .background(.regularMaterial, in: Capsule())
-            .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
+            .contentShape(Capsule())
+            .glassBackground(Capsule())
         }
         .buttonStyle(.plain)
         .disabled(!store.loaded)
@@ -101,7 +107,7 @@ struct ContentView: View {
     private var controls: some View {
         VStack(spacing: 0) {
             Menu {
-                Picker("Fond de carte", selection: $store.mapStyle) {
+                Picker(L("Fond de carte"), selection: $store.mapStyle) {
                     ForEach(MapStyleChoice.allCases) { s in
                         Label(s.label, systemImage: s.symbol).tag(s)
                     }
@@ -117,12 +123,13 @@ struct ContentView: View {
             } label: { controlIcon("location.fill") }
             Divider().frame(width: 30)
             Button { store.resetView() } label: { controlIcon("arrow.down.right.and.arrow.up.left") }
+            Divider().frame(width: 30)
+            Button { present { showSettings = true } } label: { controlIcon("gearshape") }
         }
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-        .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
+        .glassBackground(RoundedRectangle(cornerRadius: 23, style: .continuous))
     }
 
-    /// One sheet at a time: close the open details page before presenting another one.
+    /// Une seule feuille à la fois : on ferme la fiche ouverte avant d'en présenter une autre.
     private func present(_ action: @escaping () -> Void) {
         if store.selection != nil {
             store.selection = nil
@@ -146,12 +153,12 @@ struct ContentView: View {
                 Text(err).multilineTextAlignment(.center)
             } else {
                 ProgressView()
-                Text("Chargement des pistes suisses…")
+                Text(L("Chargement des pistes suisses…"))
                     .font(.subheadline)
             }
         }
         .padding(24)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+        .glassBackground(RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 }
 
