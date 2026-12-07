@@ -18,9 +18,9 @@ static class Program
 }
 
 /// <summary>
-/// Main window: the map (MapLibre) runs in WebView2, the Edge engine installed with Windows.
-/// The app files are embedded in the exe and served on a local https address,
-/// which never leaves the computer.
+/// Fenêtre principale : la carte (MapLibre) tourne dans WebView2, le moteur d'Edge installé avec Windows.
+/// Les fichiers de l'app sont intégrés dans l'exe et servis sur une adresse https locale,
+/// qui ne quitte jamais l'ordinateur.
 /// </summary>
 sealed class MainForm : Form
 {
@@ -41,7 +41,7 @@ sealed class MainForm : Form
         web.DefaultBackgroundColor = BackColor;
         Controls.Add(web);
 
-        // Embedded names: "web/fonts\Open Sans Semibold\0-255.pbf" → "fonts/Open Sans Semibold/0-255.pbf"
+        // Noms intégrés : "web/fonts\Open Sans Semibold\0-255.pbf" → "fonts/Open Sans Semibold/0-255.pbf"
         foreach (var name in assembly.GetManifestResourceNames())
             if (name.StartsWith("web/"))
                 files[name[4..].Replace('\\', '/')] = name;
@@ -70,8 +70,8 @@ sealed class MainForm : Form
 
         var core = web.CoreWebView2;
         core.Settings.IsStatusBarEnabled = false;
-        core.Settings.AreDefaultContextMenusEnabled = false; // right-click is used to tilt the map
-        core.Settings.IsZoomControlEnabled = false;          // Ctrl + scroll wheel: no page zoom
+        core.Settings.AreDefaultContextMenusEnabled = false; // le clic droit sert à incliner la carte
+        core.Settings.IsZoomControlEnabled = false;          // Ctrl + molette : pas de zoom de la page
         core.Settings.AreBrowserAcceleratorKeysEnabled = false;
         core.Settings.AreDevToolsEnabled = false;
         core.Settings.IsGeneralAutofillEnabled = false;
@@ -89,7 +89,7 @@ sealed class MainForm : Form
                     $"Content-Type: {Mime(path)}\r\nContent-Length: {stream.Length}\r\nCache-Control: no-cache");
         };
 
-        // External links (resort website…): in the browser, not in the app
+        // Liens externes (site web d'une station…) : dans le navigateur, pas dans l'app
         core.NewWindowRequested += (_, e) => { e.Handled = true; OpenExternal(e.Uri); };
         core.NavigationStarting += (_, e) =>
         {
@@ -103,9 +103,10 @@ sealed class MainForm : Form
 
     static void OpenExternal(string uri)
     {
-        if (!Uri.TryCreate(uri, UriKind.Absolute, out var u) || (u.Scheme != "https" && u.Scheme != "http")) return;
+        // Pages web dans le navigateur ; « mailto: » (bouton Donner mon avis) dans l'app de messagerie
+        if (!Uri.TryCreate(uri, UriKind.Absolute, out var u) || (u.Scheme != "https" && u.Scheme != "http" && u.Scheme != "mailto")) return;
         try { Process.Start(new ProcessStartInfo(u.AbsoluteUri) { UseShellExecute = true }); }
-        catch { /* no default browser: ignore */ }
+        catch { /* pas de navigateur par défaut : on ignore */ }
     }
 
     static string Mime(string path) => Path.GetExtension(path).ToLowerInvariant() switch
