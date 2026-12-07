@@ -15,19 +15,19 @@ env:
 jobs:
   ios:
     name: iPhone (.ipa)
-    runs-on: macos-15
+    # macos-26 = Xcode 26, nécessaire pour le Liquid Glass (iOS 26)
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
-      - name: Windy key (webcams)
+      - name: Réglages (clé Windy, adresse d'avis)
         env:
           WINDY_API_KEY: ${{ secrets.WINDY_API_KEY }}
+          FEEDBACK_EMAIL: ${{ secrets.FEEDBACK_EMAIL }}
         run: |
-          if [ -n "$WINDY_API_KEY" ]; then
-            printf 'enum Config {\n    static let windyKey = "%s"\n}\n' "$WINDY_API_KEY" > SkiSuisse/Config.swift
-          else
-            echo "::warning::WINDY_API_KEY secret missing: the app will not show webcams."
-          fi
-      - name: Build the iPhone app
+          printf 'enum Config {\n    static let windyKey = "%s"\n    static let feedbackEmail = "%s"\n}\n' "$WINDY_API_KEY" "$FEEDBACK_EMAIL" > SkiSuisse/Config.swift
+          [ -n "$WINDY_API_KEY" ] || echo "::warning::Secret WINDY_API_KEY absent : l'app n'affichera pas de webcams."
+          [ -n "$FEEDBACK_EMAIL" ] || echo "::warning::Secret FEEDBACK_EMAIL absent : pas de bouton « Donner mon avis »."
+      - name: Compiler l'app iPhone
         run: |
           export VERSION_NAME="${VERSION_NAME#v}"
           export VERSION_CODE=$(( ${{ github.run_number }} + 100 ))
@@ -46,28 +46,27 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install the Android tools
+      - name: Installer les outils Android
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.1" "platforms;android-35" > /dev/null
-      - name: Fetch the signing key
+      - name: Récupérer la clé de signature
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > android/skisuisse.keystore
           else
-            echo "::warning::ANDROID_KEYSTORE_BASE64 secret missing: temporary key, the APK will not be able to update a version that is already installed."
+            echo "::warning::Secret ANDROID_KEYSTORE_BASE64 absent : clé temporaire, l'APK ne pourra pas mettre à jour une version déjà installée."
           fi
-      - name: Windy key (webcams)
+      - name: Réglages (clé Windy, adresse d'avis, version)
         shell: bash
         env:
           WINDY_API_KEY: ${{ secrets.WINDY_API_KEY }}
+          FEEDBACK_EMAIL: ${{ secrets.FEEDBACK_EMAIL }}
         run: |
-          if [ -n "$WINDY_API_KEY" ]; then
-            printf "window.WINDY_KEY = '%s';\n" "$WINDY_API_KEY" > android/assets/config.js
-          else
-            echo "::warning::WINDY_API_KEY secret missing: the app will not show webcams."
-          fi
-      - name: Build the APK
+          printf "window.WINDY_KEY = '%s';\nwindow.FEEDBACK_EMAIL = '%s';\nwindow.APP_VERSION = '%s';\n" "$WINDY_API_KEY" "$FEEDBACK_EMAIL" "${VERSION_NAME#v}" > android/assets/config.js
+          [ -n "$WINDY_API_KEY" ] || echo "::warning::Secret WINDY_API_KEY absent : l'app n'affichera pas de webcams."
+          [ -n "$FEEDBACK_EMAIL" ] || echo "::warning::Secret FEEDBACK_EMAIL absent : pas de bouton « Donner mon avis »."
+      - name: Compiler l'APK
         env:
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
@@ -88,17 +87,16 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Windy key (webcams)
+      - name: Réglages (clé Windy, adresse d'avis, version)
         shell: bash
         env:
           WINDY_API_KEY: ${{ secrets.WINDY_API_KEY }}
+          FEEDBACK_EMAIL: ${{ secrets.FEEDBACK_EMAIL }}
         run: |
-          if [ -n "$WINDY_API_KEY" ]; then
-            printf "window.WINDY_KEY = '%s';\n" "$WINDY_API_KEY" > android/assets/config.js
-          else
-            echo "::warning::WINDY_API_KEY secret missing: the app will not show webcams."
-          fi
-      - name: Build the Windows app
+          printf "window.WINDY_KEY = '%s';\nwindow.FEEDBACK_EMAIL = '%s';\nwindow.APP_VERSION = '%s';\n" "$WINDY_API_KEY" "$FEEDBACK_EMAIL" "${VERSION_NAME#v}" > android/assets/config.js
+          [ -n "$WINDY_API_KEY" ] || echo "::warning::Secret WINDY_API_KEY absent : l'app n'affichera pas de webcams."
+          [ -n "$FEEDBACK_EMAIL" ] || echo "::warning::Secret FEEDBACK_EMAIL absent : pas de bouton « Donner mon avis »."
+      - name: Compiler l'app Windows
         shell: bash
         run: dotnet publish windows/SkiSuisse.Windows.csproj -c Release -o dist -p:Version="${VERSION_NAME#v}"
       - uses: actions/upload-artifact@v4
@@ -107,9 +105,9 @@ jobs:
           path: dist/SkiSuisse.exe
 
   release:
-    name: Publish the release
-    # Publishes whatever succeeded, even if one platform failed (for example when GitHub has no free Mac).
-    # Then re-run the failed job: the release gets completed.
+    name: Publier la release
+    # Publie ce qui a réussi, même si une plateforme a échoué (par exemple faute de Mac libre chez GitHub).
+    # Relancer ensuite le job raté : la release est complétée.
     if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
     needs: [ios, android, windows]
     runs-on: ubuntu-latest
