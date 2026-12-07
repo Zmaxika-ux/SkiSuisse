@@ -3,7 +3,7 @@ import CoreLocation
 import MapKit
 import SwiftUI
 
-// MARK: - Raw data (swiss_ski.json, generated from OpenSkiMap / OpenStreetMap)
+// MARK: - Données brutes (swiss_ski.json, généré depuis OpenSkiMap / OpenStreetMap)
 
 struct SkiDataset: Decodable {
     let generated: String
@@ -21,6 +21,8 @@ struct SkiArea: Decodable, Identifiable, Hashable {
     let id: String
     let name: String
     let lat: Double
+    /// Nom affiché : les stations sans nom sont traduites
+    var displayName: String { name == "Sans nom" ? L("Sans nom") : name }
     let lon: Double
     let region: String?
     let locality: String?
@@ -33,7 +35,7 @@ struct SkiArea: Decodable, Identifiable, Hashable {
     let liftCount: Int
     let liftKm: Double
     let span: Double
-    /// Matching LiftRadar resorts (live slope status), added by liftradar_ids.py
+    /// Stations LiftRadar correspondantes (état des pistes en direct), ajoutées par liftradar_ids.py
     let lr: [String]?
 
     static func == (a: SkiArea, b: SkiArea) -> Bool { a.id == b.id }
@@ -91,7 +93,7 @@ struct Run: Decodable, Identifiable {
             if let ref, !ref.isEmpty, ref != name { return "\(ref) · \(name)" }
             return name
         }
-        if let ref, !ref.isEmpty { return "Piste \(ref)" }
+        if let ref, !ref.isEmpty { return L("Piste {0}", ref) }
         return category.label
     }
 
@@ -125,22 +127,22 @@ struct Lift: Decodable, Identifiable {
     var isOperating: Bool { status == nil || status == "operating" }
 }
 
-// MARK: - Categories
+// MARK: - Catégories
 
 enum Difficulty: String, CaseIterable {
     case novice, easy, intermediate, advanced, expert, extreme, freeride, other, unknown
 
     var label: String {
         switch self {
-        case .novice: return "Débutant"
-        case .easy: return "Bleue"
-        case .intermediate: return "Rouge"
-        case .advanced: return "Noire"
-        case .expert: return "Experte"
-        case .extreme: return "Extrême"
-        case .freeride: return "Itinéraire / freeride"
-        case .other: return "Autre"
-        case .unknown: return "Non classée"
+        case .novice: return L("Débutant")
+        case .easy: return L("Bleue")
+        case .intermediate: return L("Rouge")
+        case .advanced: return L("Noire")
+        case .expert: return L("Experte")
+        case .extreme: return L("Extrême")
+        case .freeride: return L("Itinéraire / freeride")
+        case .other: return L("Autre")
+        case .unknown: return L("Non classée")
         }
     }
 
@@ -166,17 +168,17 @@ enum LineCategory: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .novice: return "Pistes débutant"
-        case .easy: return "Pistes bleues"
-        case .intermediate: return "Pistes rouges"
-        case .advanced: return "Pistes noires"
-        case .expert: return "Pistes expertes"
-        case .freeride: return "Itinéraires / freeride"
-        case .unknown: return "Pistes non classées"
-        case .nordic: return "Ski de fond"
-        case .sled: return "Luge"
-        case .tour: return "Randonnée / raquettes"
-        case .lift: return "Remontées mécaniques"
+        case .novice: return L("Pistes débutant")
+        case .easy: return L("Pistes bleues")
+        case .intermediate: return L("Pistes rouges")
+        case .advanced: return L("Pistes noires")
+        case .expert: return L("Pistes expertes")
+        case .freeride: return L("Itinéraires / freeride")
+        case .unknown: return L("Pistes non classées")
+        case .nordic: return L("Ski de fond")
+        case .sled: return L("Luge")
+        case .tour: return L("Randonnée / raquettes")
+        case .lift: return L("Remontées mécaniques")
         }
     }
 
@@ -217,19 +219,19 @@ enum LiftKind: String {
 
     var label: String {
         switch self {
-        case .cable_car: return "Téléphérique"
-        case .gondola: return "Télécabine"
-        case .mixed_lift: return "Télémix"
-        case .chair_lift: return "Télésiège"
-        case .t_bar: return "Téléski (archet)"
-        case .j_bar: return "Téléski (ancre simple)"
-        case .platter: return "Téléski (assiette)"
-        case .drag_lift: return "Téléski"
-        case .rope_tow: return "Fil-neige"
-        case .magic_carpet: return "Tapis roulant"
-        case .funicular: return "Funiculaire"
-        case .railway: return "Train de montagne"
-        case .other: return "Remontée"
+        case .cable_car: return L("Téléphérique")
+        case .gondola: return L("Télécabine")
+        case .mixed_lift: return L("Télémix")
+        case .chair_lift: return L("Télésiège")
+        case .t_bar: return L("Téléski (archet)")
+        case .j_bar: return L("Téléski (ancre)")
+        case .platter: return L("Téléski (assiette)")
+        case .drag_lift: return L("Téléski")
+        case .rope_tow: return L("Fil-neige")
+        case .magic_carpet: return L("Tapis roulant")
+        case .funicular: return L("Funiculaire")
+        case .railway: return L("Train de montagne")
+        case .other: return L("Remontée")
         }
     }
 
@@ -244,7 +246,7 @@ enum LiftKind: String {
     }
 }
 
-// MARK: - Geometry helpers
+// MARK: - Géométrie utilitaire
 
 struct GeoBox {
     var minLat = 90.0, maxLat = -90.0, minLon = 180.0, maxLon = -180.0
@@ -277,7 +279,7 @@ extension Array where Element == [Double] {
         compactMap { $0.count >= 2 ? CLLocationCoordinate2D(latitude: $0[0], longitude: $0[1]) : nil }
     }
 
-    /// Profile (cumulative distance in m, altitude in m)
+    /// Profil (distance cumulée en m, altitude en m)
     var profile: [(d: Double, z: Double)] {
         var out: [(d: Double, z: Double)] = []
         var dist = 0.0
@@ -291,7 +293,7 @@ extension Array where Element == [Double] {
         return out
     }
 
-    /// Maximum gradient in %, measured over sections of at least 40 m
+    /// Pente maximale en %, mesurée sur des tronçons d'au moins 40 m
     var maxSlopePercent: Double {
         let prof = profile
         guard prof.count >= 2 else { return 0 }
@@ -315,10 +317,10 @@ func bearing(from a: CLLocationCoordinate2D, to b: CLLocationCoordinate2D) -> Do
     return (deg + 360).truncatingRemainder(dividingBy: 360)
 }
 
-// MARK: - Search
+// MARK: - Recherche
 
 extension String {
-    /// No accents, capitals or punctuation: "Crans-Montana" becomes "crans montana".
+    /// Sans accents, majuscules ni ponctuation : « Crans-Montana » devient « crans montana ».
     var searchKey: String {
         folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
             .components(separatedBy: CharacterSet.alphanumerics.inverted)
@@ -327,7 +329,7 @@ extension String {
     }
 }
 
-// MARK: - Formatting
+// MARK: - Formatage
 
 enum Fmt {
     static func km(_ v: Double) -> String {
@@ -351,12 +353,12 @@ enum Fmt {
     }
     static func grooming(_ g: String?) -> String? {
         switch g {
-        case "classic": return "Classique"
-        case "skating": return "Skating"
-        case "classic+skating": return "Classique + skating"
-        case "backcountry": return "Non damée (hors-piste)"
-        case "mogul": return "Bosses"
-        case "scooter": return "Tracée en motoneige"
+        case "classic": return L("Classique")
+        case "skating": return L("Skating")
+        case "classic+skating": return L("Classique + skating")
+        case "backcountry": return L("Non damée (hors-piste)")
+        case "mogul": return L("Bosses")
+        case "scooter": return L("Tracée en motoneige")
         case nil: return nil
         default: return g
         }

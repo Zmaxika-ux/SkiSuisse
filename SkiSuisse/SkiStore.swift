@@ -21,9 +21,9 @@ enum MapStyleChoice: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .hybrid: return "Satellite + noms"
-        case .satellite: return "Satellite"
-        case .standard: return "Plan"
+        case .hybrid: return L("Satellite + noms")
+        case .satellite: return L("Satellite")
+        case .standard: return L("Plan")
         }
     }
     var symbol: String {
@@ -69,7 +69,7 @@ final class SkiStore: ObservableObject {
     private(set) var runsByArea: [String: [Int]] = [:]
     private(set) var liftsByArea: [String: [Int]] = [:]
 
-    // Filters and base map: kept from one launch to the next.
+    // Filtres et fond de carte : gardés d'un lancement à l'autre.
     @Published var visible: Set<LineCategory> = SkiStore.savedVisible() {
         didSet { UserDefaults.standard.set(visible.map(\.rawValue), forKey: "visible") }
     }
@@ -144,7 +144,7 @@ final class SkiStore: ObservableObject {
         }
     }
 
-    // MARK: Queries
+    // MARK: Requêtes
 
     func runsIn(_ area: SkiArea) -> [Run] {
         (runsByArea[area.id] ?? []).map { runs[$0] }
@@ -163,7 +163,7 @@ final class SkiStore: ObservableObject {
         Array(Set(areas.compactMap { $0.region })).sorted()
     }
 
-    // MARK: Camera
+    // MARK: Caméra
 
     func highlight(_ key: String?, _ pts: [[Double]]?) {
         guard key != highlightKey else { return }
@@ -191,7 +191,7 @@ final class SkiStore: ObservableObject {
         camera = CameraRequest(center: a.coordinate, distance: d, pitch: 62, heading: 0)
     }
 
-    /// Frames a line while looking up the slope.
+    /// Cadre une ligne en regardant vers le haut de la pente.
     func flyTo(points: [[Double]]) {
         guard let first = points.first, let last = points.last, first.count >= 3, last.count >= 3 else { return }
         let box = GeoBox(points)

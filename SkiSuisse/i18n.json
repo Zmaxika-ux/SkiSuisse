@@ -1,0 +1,986 @@
+{
+"Affichage": {
+"de": "Anzeige",
+"en": "Display",
+"it": "Visualizzazione",
+"rm": "Visualisaziun"
+},
+"Altitude": {
+"de": "Höhe",
+"en": "Altitude",
+"it": "Altitudine",
+"rm": "Autezza"
+},
+"Altitudes issues d'un modèle de terrain : elles peuvent différer de quelques mètres du balisage officiel. Données © OpenStreetMap / OpenSkiMap.": {
+"de": "Höhen stammen aus einem Geländemodell und können einige Meter von der offiziellen Signalisation abweichen. Daten © OpenStreetMap / OpenSkiMap.",
+"en": "Altitudes come from a terrain model and may differ by a few metres from the official signs. Data © OpenStreetMap / OpenSkiMap.",
+"it": "Le altitudini provengono da un modello del terreno e possono differire di qualche metro dalla segnaletica ufficiale. Dati © OpenStreetMap / OpenSkiMap.",
+"rm": "Las autezzas derivan d'in model dal terren e pon divergiar in pèr meters da la signalisaziun uffiziala. Datas © OpenStreetMap / OpenSkiMap."
+},
+"Annuler": {
+"de": "Abbrechen",
+"en": "Cancel",
+"it": "Annulla",
+"rm": "Interrumper"
+},
+"Appareil": {
+"de": "Gerät",
+"en": "Device",
+"it": "Dispositivo",
+"rm": "Apparat"
+},
+"Arrivée": {
+"de": "Ziel",
+"en": "Finish",
+"it": "Arrivo",
+"rm": "Arrivada"
+},
+"Aucune app mail n'est configurée. Écris-nous à {0}.": {
+"de": "Keine Mail-App eingerichtet. Schreib uns an {0}.",
+"en": "No mail app is set up. Write to us at {0}.",
+"it": "Nessuna app di posta configurata. Scrivici a {0}.",
+"rm": "Nagina app dad e-mail n'è installada. Scriva a nus a {0}."
+},
+"Autre": {
+"de": "Andere",
+"en": "Other",
+"it": "Altro",
+"rm": "Auter"
+},
+"Autres": {
+"de": "Andere",
+"en": "Others",
+"it": "Altri",
+"rm": "Auters"
+},
+"Avis sur Ski Suisse": {
+"de": "Feedback zu Ski Suisse",
+"en": "Ski Suisse feedback",
+"it": "Parere su Ski Suisse",
+"rm": "Opiniun davart Ski Suisse"
+},
+"Bleue": {
+"de": "Blau",
+"en": "Blue",
+"it": "Blu",
+"rm": "Blau"
+},
+"Bosses": {
+"de": "Buckelpiste",
+"en": "Moguls",
+"it": "Gobbe",
+"rm": "Bigniuns"
+},
+"Bulle de protection": {
+"de": "Wetterschutzhaube",
+"en": "Weather hood",
+"it": "Cupola di protezione",
+"rm": "Cupla da protecziun"
+},
+"Bulletin {0}": {
+"de": "Bericht {0}",
+"en": "Report {0}",
+"it": "Bollettino {0}",
+"rm": "Rapport {0}"
+},
+"Canton": {
+"de": "Kanton",
+"en": "Canton",
+"it": "Cantone",
+"rm": "Chantun"
+},
+"Carte": {
+"de": "Karte",
+"en": "Map",
+"it": "Carta",
+"rm": "Charta"
+},
+"Carte 3D des pistes de ski suisses. Données © OpenStreetMap / OpenSkiMap, swisstopo, LiftRadar, Windy.": {
+"de": "3D-Karte der Schweizer Skipisten. Daten © OpenStreetMap / OpenSkiMap, swisstopo, LiftRadar, Windy.",
+"en": "3D map of Swiss ski slopes. Data © OpenStreetMap / OpenSkiMap, swisstopo, LiftRadar, Windy.",
+"it": "Mappa 3D delle piste da sci svizzere. Dati © OpenStreetMap / OpenSkiMap, swisstopo, LiftRadar, Windy.",
+"rm": "Charta 3D da las pistas da skis svizras. Datas © OpenStreetMap / OpenSkiMap, swisstopo, LiftRadar, Windy."
+},
+"Carte d’hiver": {
+"de": "Winterkarte",
+"en": "Winter map",
+"it": "Carta invernale",
+"rm": "Charta d'enviern"
+},
+"Chargement de l'état des pistes…": {
+"de": "Pistenstatus wird geladen…",
+"en": "Loading slope status…",
+"it": "Caricamento dello stato delle piste…",
+"rm": "Il stadi da las pistas vegn chargià…"
+},
+"Chargement des pistes suisses…": {
+"de": "Schweizer Pisten werden geladen…",
+"en": "Loading Swiss slopes…",
+"it": "Caricamento delle piste svizzere…",
+"rm": "Las pistas svizras vegnan chargiadas…"
+},
+"Chauffé": {
+"de": "Beheizt",
+"en": "Heated",
+"it": "Riscaldata",
+"rm": "Stgaudà"
+},
+"Classique": {
+"de": "Klassisch",
+"en": "Classic",
+"it": "Classico",
+"rm": "Classic"
+},
+"Classique + skating": {
+"de": "Klassisch + Skating",
+"en": "Classic + skating",
+"it": "Classico + skating",
+"rm": "Classic + skating"
+},
+"Clique sur une piste ou une remontée pour voir sa fiche. Clic droit et glisser : incliner et tourner la carte.": {
+"de": "Klicke auf eine Piste oder Anlage, um Details zu sehen. Rechtsklick und ziehen: Karte neigen und drehen.",
+"en": "Click a slope or lift to see its details. Right-click and drag to tilt and rotate the map.",
+"it": "Clicca su una pista o un impianto per vederne i dettagli. Clic destro e trascina: inclina e ruota la mappa.",
+"rm": "Clicca sin ina pista u pendiculara per vesair ils detagls. Clic dretg e trair: inclinar e volver la charta."
+},
+"Donner mon avis": {
+"de": "Feedback geben",
+"en": "Send feedback",
+"it": "Invia un parere",
+"rm": "Dar mia opiniun"
+},
+"Données : © contributeurs OpenStreetMap, via OpenSkiMap.": {
+"de": "Daten: © OpenStreetMap-Mitwirkende, via OpenSkiMap.",
+"en": "Data: © OpenStreetMap contributors, via OpenSkiMap.",
+"it": "Dati: © contributori di OpenStreetMap, tramite OpenSkiMap.",
+"rm": "Datas: © collavuraturs dad OpenStreetMap, via OpenSkiMap."
+},
+"Durée du trajet": {
+"de": "Fahrzeit",
+"en": "Ride time",
+"it": "Durata del tragitto",
+"rm": "Durada dal viadi"
+},
+"Débit": {
+"de": "Förderleistung",
+"en": "Capacity",
+"it": "Portata",
+"rm": "Capacitad"
+},
+"Débit, durée et places sont saisis par la communauté OpenStreetMap et peuvent manquer.": {
+"de": "Förderleistung, Fahrzeit und Plätze werden von der OpenStreetMap-Community erfasst und können fehlen.",
+"en": "Capacity, ride time and seats are entered by the OpenStreetMap community and may be missing.",
+"it": "Portata, durata e posti sono inseriti dalla comunità OpenStreetMap e possono mancare.",
+"rm": "Capacitad, durada e plazzas vegnan endatadas da la cuminanza OpenStreetMap e pon mancar."
+},
+"Débutant": {
+"de": "Anfänger",
+"en": "Beginner",
+"it": "Principiante",
+"rm": "Principiant"
+},
+"Dénivelé": {
+"de": "Höhendifferenz",
+"en": "Vertical drop",
+"it": "Dislivello",
+"rm": "Differenza d'autezza"
+},
+"Départ": {
+"de": "Start",
+"en": "Start",
+"it": "Partenza",
+"rm": "Partenza"
+},
+"Enneigement artificiel": {
+"de": "Technische Beschneiung",
+"en": "Snowmaking",
+"it": "Innevamento programmato",
+"rm": "Naiv artifiziala"
+},
+"Envoyer par e-mail": {
+"de": "Per E-Mail senden",
+"en": "Send by email",
+"it": "Invia per e-mail",
+"rm": "Trametter per e-mail"
+},
+"Erreur de chargement": {
+"de": "Fehler beim Laden",
+"en": "Loading error",
+"it": "Errore di caricamento",
+"rm": "Errur durant chargiar"
+},
+"Experte": {
+"de": "Experten",
+"en": "Expert",
+"it": "Esperti",
+"rm": "Experts"
+},
+"Extrême": {
+"de": "Extrem",
+"en": "Extreme",
+"it": "Estrema",
+"rm": "Extrema"
+},
+"Fermer": {
+"de": "Schliessen",
+"en": "Close",
+"it": "Chiudi",
+"rm": "Serrar"
+},
+"Fil-neige": {
+"de": "Seillift",
+"en": "Rope tow",
+"it": "Manovia",
+"rm": "Runal da corda"
+},
+"Filtrer par nom ou numéro": {
+"de": "Nach Name oder Nummer filtern",
+"en": "Filter by name or number",
+"it": "Filtra per nome o numero",
+"rm": "Filtrar tenor num u numer"
+},
+"Filtres": {
+"de": "Filter",
+"en": "Filters",
+"it": "Filtri",
+"rm": "Filters"
+},
+"Fond de carte": {
+"de": "Kartenhintergrund",
+"en": "Base map",
+"it": "Sfondo della mappa",
+"rm": "Fund da la charta"
+},
+"Funiculaire": {
+"de": "Standseilbahn",
+"en": "Funicular",
+"it": "Funicolare",
+"rm": "Funicular"
+},
+"Gare amont": {
+"de": "Bergstation",
+"en": "Top station",
+"it": "Stazione a monte",
+"rm": "Staziun dal piz"
+},
+"Gare aval": {
+"de": "Talstation",
+"en": "Bottom station",
+"it": "Stazione a valle",
+"rm": "Staziun da la val"
+},
+"Horaires des remontées": {
+"de": "Betriebszeiten der Anlagen",
+"en": "Lift opening hours",
+"it": "Orari degli impianti",
+"rm": "Uras d'avertura da las pendicularas"
+},
+"Itinéraire": {
+"de": "Skiroute",
+"en": "Ski route",
+"it": "Itinerario",
+"rm": "Itinerari"
+},
+"Itinéraire / freeride": {
+"de": "Skiroute / Freeride",
+"en": "Ski route / freeride",
+"it": "Itinerario / freeride",
+"rm": "Itinerari / freeride"
+},
+"Itinéraires / freeride": {
+"de": "Skirouten / Freeride",
+"en": "Ski routes / freeride",
+"it": "Itinerari / freeride",
+"rm": "Itineraris / freeride"
+},
+"Langue": {
+"de": "Sprache",
+"en": "Language",
+"it": "Lingua",
+"rm": "Lingua"
+},
+"Le détail piste par piste n'est pas publié pour cette station.": {
+"de": "Für dieses Skigebiet gibt es keine Angaben Piste für Piste.",
+"en": "Slope-by-slope details aren't published for this resort.",
+"it": "Per questa stazione il dettaglio pista per pista non è pubblicato.",
+"rm": "Per quest lieu da skis na vegnan ils detagls da mintga pista betg publitgads."
+},
+"Le romanche est traduit au mieux : signale-nous les erreurs !": {
+"de": "Rätoromanisch ist nach bestem Wissen übersetzt: Melde uns Fehler!",
+"en": "Romansh is translated as best we can: please report mistakes!",
+"it": "Il romancio è tradotto al meglio: segnalaci gli errori!",
+"rm": "Il rumantsch è translatà uschè bain sco pussaivel: annunzia ils sbagls a nus!"
+},
+"Liste": {
+"de": "Liste",
+"en": "List",
+"it": "Elenco",
+"rm": "Glista"
+},
+"Longueur": {
+"de": "Länge",
+"en": "Length",
+"it": "Lunghezza",
+"rm": "Lunghezza"
+},
+"Luge": {
+"de": "Schlitteln",
+"en": "Sledging",
+"it": "Slittino",
+"rm": "Sliusar"
+},
+"Ma position": {
+"de": "Mein Standort",
+"en": "My location",
+"it": "La mia posizione",
+"rm": "Mia posiziun"
+},
+"Noire": {
+"de": "Schwarz",
+"en": "Black",
+"it": "Nera",
+"rm": "Naira"
+},
+"Nom (A–Z)": {
+"de": "Name (A–Z)",
+"en": "Name (A–Z)",
+"it": "Nome (A–Z)",
+"rm": "Num (A–Z)"
+},
+"Nom A–Z": {
+"de": "Name A–Z",
+"en": "Name A–Z",
+"it": "Nome A–Z",
+"rm": "Num A–Z"
+},
+"Non": {
+"de": "Nein",
+"en": "No",
+"it": "No",
+"rm": "Na"
+},
+"Non classée": {
+"de": "Nicht klassiert",
+"en": "Unclassified",
+"it": "Non classificata",
+"rm": "Betg classifitgada"
+},
+"Non damée (hors-piste)": {
+"de": "Nicht präpariert (Freeride)",
+"en": "Ungroomed (off-piste)",
+"it": "Non battuta (fuoripista)",
+"rm": "Betg preparada (ordaifor pista)"
+},
+"Non publiés": {
+"de": "Nicht veröffentlicht",
+"en": "Not published",
+"it": "Non pubblicati",
+"rm": "Betg publitgadas"
+},
+"OK": {
+"de": "OK",
+"en": "OK",
+"it": "OK",
+"rm": "OK"
+},
+"Oui": {
+"de": "Ja",
+"en": "Yes",
+"it": "Sì",
+"rm": "Gea"
+},
+"Ouvrir les réglages": {
+"de": "Einstellungen öffnen",
+"en": "Open Settings",
+"it": "Apri Impostazioni",
+"rm": "Avrir ils parameters"
+},
+"Par défaut": {
+"de": "Standard",
+"en": "Default",
+"it": "Predefinito",
+"rm": "Standard"
+},
+"Pas de bulletin": {
+"de": "Kein Bericht",
+"en": "No report",
+"it": "Nessun bollettino",
+"rm": "Nagin rapport"
+},
+"Pente max": {
+"de": "Max. Steilheit",
+"en": "Max gradient",
+"it": "Pendenza massima",
+"rm": "Pendenza maximala"
+},
+"Pente moyenne": {
+"de": "Mittlere Steilheit",
+"en": "Average gradient",
+"it": "Pendenza media",
+"rm": "Pendenza media"
+},
+"Piste {0}": {
+"de": "Piste {0}",
+"en": "Slope {0}",
+"it": "Pista {0}",
+"rm": "Pista {0}"
+},
+"Pistes": {
+"de": "Pisten",
+"en": "Slopes",
+"it": "Piste",
+"rm": "Pistas"
+},
+"Pistes ({0})": {
+"de": "Pisten ({0})",
+"en": "Slopes ({0})",
+"it": "Piste ({0})",
+"rm": "Pistas ({0})"
+},
+"Pistes alpines": {
+"de": "Alpine Pisten",
+"en": "Alpine slopes",
+"it": "Piste alpine",
+"rm": "Pistas alpinas"
+},
+"Pistes bleues": {
+"de": "Blaue Pisten",
+"en": "Blue slopes",
+"it": "Piste blu",
+"rm": "Pistas blauas"
+},
+"Pistes débutant": {
+"de": "Anfängerpisten",
+"en": "Beginner slopes",
+"it": "Piste per principianti",
+"rm": "Pistas per principiants"
+},
+"Pistes expertes": {
+"de": "Expertenpisten",
+"en": "Expert slopes",
+"it": "Piste per esperti",
+"rm": "Pistas per experts"
+},
+"Pistes noires": {
+"de": "Schwarze Pisten",
+"en": "Black slopes",
+"it": "Piste nere",
+"rm": "Pistas nairas"
+},
+"Pistes non classées": {
+"de": "Nicht klassierte Pisten",
+"en": "Unclassified slopes",
+"it": "Piste non classificate",
+"rm": "Pistas betg classifitgadas"
+},
+"Pistes rouges": {
+"de": "Rote Pisten",
+"en": "Red slopes",
+"it": "Piste rosse",
+"rm": "Pistas cotschnas"
+},
+"Places": {
+"de": "Plätze",
+"en": "Seats",
+"it": "Posti",
+"rm": "Plazzas"
+},
+"Plan": {
+"de": "Karte",
+"en": "Map",
+"it": "Mappa",
+"rm": "Charta"
+},
+"Plus de kilomètres": {
+"de": "Meiste Kilometer",
+"en": "Most kilometres",
+"it": "Più chilometri",
+"rm": "Il pli bler kilometers"
+},
+"Plus de km": {
+"de": "Meiste km",
+"en": "Most km",
+"it": "Più km",
+"rm": "Il pli bler km"
+},
+"Plus haute": {
+"de": "Höchste",
+"en": "Highest",
+"it": "Più alta",
+"rm": "Il pli aut"
+},
+"Plus haute altitude": {
+"de": "Höchste Lage",
+"en": "Highest altitude",
+"it": "Altitudine più alta",
+"rm": "L'autezza la pli gronda"
+},
+"Position désactivée": {
+"de": "Standort deaktiviert",
+"en": "Location turned off",
+"it": "Posizione disattivata",
+"rm": "Posiziun deactivada"
+},
+"Position indisponible": {
+"de": "Standort nicht verfügbar",
+"en": "Location unavailable",
+"it": "Posizione non disponibile",
+"rm": "Posiziun betg disponibla"
+},
+"Position refusée ou introuvable": {
+"de": "Standort verweigert oder nicht gefunden",
+"en": "Location denied or not found",
+"it": "Posizione negata o non trovata",
+"rm": "Posiziun refusada u betg chattada"
+},
+"Pour te voir sur la carte, autorise Ski Suisse à utiliser ta position dans les réglages de l'iPhone.": {
+"de": "Damit du dich auf der Karte siehst, erlaube Ski Suisse in den iPhone-Einstellungen, deinen Standort zu verwenden.",
+"en": "To see yourself on the map, allow Ski Suisse to use your location in the iPhone settings.",
+"it": "Per vederti sulla mappa, consenti a Ski Suisse di usare la tua posizione nelle impostazioni dell'iPhone.",
+"rm": "Per ta vesair sin la charta, lubescha a Ski Suisse d'utilisar tia posiziun en ils parameters da l'iPhone."
+},
+"Profil": {
+"de": "Profil",
+"en": "Profile",
+"it": "Profilo",
+"rm": "Profil"
+},
+"Préparation": {
+"de": "Präparierung",
+"en": "Grooming",
+"it": "Preparazione",
+"rm": "Preparaziun"
+},
+"Randonnée / raquettes": {
+"de": "Skitouren / Schneeschuhe",
+"en": "Ski touring / snowshoes",
+"it": "Scialpinismo / racchette",
+"rm": "Turas cun skis / chalzers da naiv"
+},
+"Recherche de ta position…": {
+"de": "Dein Standort wird gesucht…",
+"en": "Finding your location…",
+"it": "Ricerca della tua posizione…",
+"rm": "Tia posiziun vegn tschertgada…"
+},
+"Rechercher une station": {
+"de": "Skigebiet suchen",
+"en": "Search for a resort",
+"it": "Cerca una stazione",
+"rm": "Tschertgar in lieu da skis"
+},
+"Remontée": {
+"de": "Lift",
+"en": "Lift",
+"it": "Impianto",
+"rm": "Pendiculara"
+},
+"Remontées": {
+"de": "Anlagen",
+"en": "Lifts",
+"it": "Impianti",
+"rm": "Pendicularas"
+},
+"Remontées ({0})": {
+"de": "Anlagen ({0})",
+"en": "Lifts ({0})",
+"it": "Impianti ({0})",
+"rm": "Pendicularas ({0})"
+},
+"Remontées mécaniques": {
+"de": "Bergbahnen und Lifte",
+"en": "Ski lifts",
+"it": "Impianti di risalita",
+"rm": "Pendicularas e runals"
+},
+"Retour": {
+"de": "Zurück",
+"en": "Back",
+"it": "Indietro",
+"rm": "Enavos"
+},
+"Rien à afficher": {
+"de": "Nichts anzuzeigen",
+"en": "Nothing to show",
+"it": "Niente da mostrare",
+"rm": "Nagut da mussar"
+},
+"Rouge": {
+"de": "Rot",
+"en": "Red",
+"it": "Rossa",
+"rm": "Cotschna"
+},
+"Réglages": {
+"de": "Einstellungen",
+"en": "Settings",
+"it": "Impostazioni",
+"rm": "Parameters"
+},
+"Saison : du {0} au {1}": {
+"de": "Saison: {0} bis {1}",
+"en": "Season: {0} to {1}",
+"it": "Stagione: dal {0} al {1}",
+"rm": "Stagiun: dals {0} fin ils {1}"
+},
+"Saison : dès le {0}": {
+"de": "Saison: ab {0}",
+"en": "Season: from {0}",
+"it": "Stagione: dal {0}",
+"rm": "Stagiun: a partir dals {0}"
+},
+"Saison : jusqu'au {0}": {
+"de": "Saison: bis {0}",
+"en": "Season: until {0}",
+"it": "Stagione: fino al {0}",
+"rm": "Stagiun: fin ils {0}"
+},
+"Sans nom": {
+"de": "Ohne Namen",
+"en": "Unnamed",
+"it": "Senza nome",
+"rm": "Senza num"
+},
+"Satellite": {
+"de": "Satellit",
+"en": "Satellite",
+"it": "Satellite",
+"rm": "Satellit"
+},
+"Satellite + noms": {
+"de": "Satellit + Namen",
+"en": "Satellite + names",
+"it": "Satellite + nomi",
+"rm": "Satellit + nums"
+},
+"Site de la station ›": {
+"de": "Website des Skigebiets ›",
+"en": "Resort website ›",
+"it": "Sito della stazione ›",
+"rm": "Pagina dal lieu da skis ›"
+},
+"Site web": {
+"de": "Website",
+"en": "Website",
+"it": "Sito web",
+"rm": "Pagina d'internet"
+},
+"Skating": {
+"de": "Skating",
+"en": "Skating",
+"it": "Skating",
+"rm": "Skating"
+},
+"Ski alpin": {
+"de": "Ski alpin",
+"en": "Alpine skiing",
+"it": "Sci alpino",
+"rm": "Skis alpins"
+},
+"Ski de fond": {
+"de": "Langlauf",
+"en": "Cross-country skiing",
+"it": "Sci di fondo",
+"rm": "Passlung"
+},
+"Station fermée": {
+"de": "Skigebiet geschlossen",
+"en": "Resort closed",
+"it": "Stazione chiusa",
+"rm": "Lieu da skis serrà"
+},
+"Station ouverte": {
+"de": "Skigebiet offen",
+"en": "Resort open",
+"it": "Stazione aperta",
+"rm": "Lieu da skis avert"
+},
+"Stations suisses": {
+"de": "Schweizer Skigebiete",
+"en": "Swiss resorts",
+"it": "Stazioni svizzere",
+"rm": "Lieus da skis svizzers"
+},
+"Tapis roulant": {
+"de": "Zauberteppich",
+"en": "Magic carpet",
+"it": "Tappeto mobile",
+"rm": "Tapet rullant"
+},
+"Ton app mail s'ouvre avec ton message : il ne reste qu'à l'envoyer.": {
+"de": "Deine Mail-App öffnet sich mit deiner Nachricht: Du musst sie nur noch senden.",
+"en": "Your mail app opens with your message: just send it.",
+"it": "La tua app di posta si apre con il messaggio: devi solo inviarlo.",
+"rm": "Tia app dad e-mail s'avra cun tia messadi: ti stos mo pli al trametter."
+},
+"Ton avis": {
+"de": "Deine Meinung",
+"en": "Your feedback",
+"it": "Il tuo parere",
+"rm": "Tia opiniun"
+},
+"Touche une piste ou une remontée pour voir sa fiche. À deux doigts : glisse vers le haut pour incliner la carte, tourne pour pivoter.": {
+"de": "Tippe auf eine Piste oder Anlage, um Details zu sehen. Mit zwei Fingern: nach oben wischen zum Neigen, drehen zum Drehen.",
+"en": "Tap a slope or lift to see its details. With two fingers: swipe up to tilt the map, twist to rotate it.",
+"it": "Tocca una pista o un impianto per vederne i dettagli. Con due dita: scorri verso l'alto per inclinare la mappa, ruota per girarla.",
+"rm": "Tutga ina pista u pendiculara per vesair ils detagls. Cun dus dets: stritgar ensi per inclinar la charta, volver per la girar."
+},
+"Touche une piste ou une remontée sur la carte pour voir sa fiche. Incline la carte à deux doigts pour la vue 3D.": {
+"de": "Tippe auf der Karte auf eine Piste oder Anlage, um Details zu sehen. Neige die Karte mit zwei Fingern für die 3D-Ansicht.",
+"en": "Tap a slope or lift on the map to see its details. Tilt the map with two fingers for the 3D view.",
+"it": "Tocca una pista o un impianto sulla mappa per vederne i dettagli. Inclina la mappa con due dita per la vista 3D.",
+"rm": "Tutga ina pista u pendiculara sin la charta per vesair ils detagls. Inclinescha la charta cun dus dets per la vista 3D."
+},
+"Tout afficher": {
+"de": "Alle anzeigen",
+"en": "Show all",
+"it": "Mostra tutto",
+"rm": "Mussar tut"
+},
+"Toute la Suisse": {
+"de": "Ganze Schweiz",
+"en": "All of Switzerland",
+"it": "Tutta la Svizzera",
+"rm": "Tut la Svizra"
+},
+"Toutes les remontées et pistes du bulletin": {
+"de": "Alle Anlagen und Pisten des Berichts",
+"en": "All lifts and slopes in the report",
+"it": "Tutti gli impianti e le piste del bollettino",
+"rm": "Tut las pendicularas e pistas dal rapport"
+},
+"Tracée en motoneige": {
+"de": "Mit Motorschlitten gespurt",
+"en": "Tracked by snowmobile",
+"it": "Tracciata con motoslitta",
+"rm": "Fatg cun scooter da naiv"
+},
+"Train de montagne": {
+"de": "Bergbahn (Zug)",
+"en": "Mountain railway",
+"it": "Treno di montagna",
+"rm": "Tren da muntogna"
+},
+"Trier": {
+"de": "Sortieren",
+"en": "Sort",
+"it": "Ordina",
+"rm": "Zavrar"
+},
+"Type": {
+"de": "Typ",
+"en": "Type",
+"it": "Tipo",
+"rm": "Tip"
+},
+"Télécabine": {
+"de": "Gondelbahn",
+"en": "Gondola",
+"it": "Cabinovia",
+"rm": "Telecabina"
+},
+"Télémix": {
+"de": "Kombibahn",
+"en": "Chair-gondola combo",
+"it": "Impianto misto",
+"rm": "Implant cumbinà"
+},
+"Téléphérique": {
+"de": "Luftseilbahn",
+"en": "Cable car",
+"it": "Funivia",
+"rm": "Pendiculara"
+},
+"Télésiège": {
+"de": "Sesselbahn",
+"en": "Chairlift",
+"it": "Seggiovia",
+"rm": "Sutgera"
+},
+"Téléski": {
+"de": "Skilift",
+"en": "Drag lift",
+"it": "Sciovia",
+"rm": "Runal"
+},
+"Téléski (ancre)": {
+"de": "Einerbügellift",
+"en": "J-bar lift",
+"it": "Sciovia (ancora singola)",
+"rm": "Runal (stanga singula)"
+},
+"Téléski (archet)": {
+"de": "Bügellift",
+"en": "T-bar lift",
+"it": "Sciovia (ancora)",
+"rm": "Runal (stanga)"
+},
+"Téléski (assiette)": {
+"de": "Tellerlift",
+"en": "Platter lift",
+"it": "Sciovia (piattello)",
+"rm": "Runal (taglier)"
+},
+"Une idée, un bug, une station qui manque ? Dis-le-nous !": {
+"de": "Eine Idee, ein Fehler, ein fehlendes Skigebiet? Sag es uns!",
+"en": "An idea, a bug, a missing resort? Let us know!",
+"it": "Un'idea, un errore, una stazione che manca? Faccelo sapere!",
+"rm": "Ina idea, in sbagl, in lieu da skis che manca? Di quai a nus!"
+},
+"Version {0}": {
+"de": "Version {0}",
+"en": "Version {0}",
+"it": "Versione {0}",
+"rm": "Versiun {0}"
+},
+"Vitesse moyenne": {
+"de": "Mittlere Geschwindigkeit",
+"en": "Average speed",
+"it": "Velocità media",
+"rm": "Sveltezza media"
+},
+"Voir en 3D": {
+"de": "In 3D ansehen",
+"en": "See in 3D",
+"it": "Vedi in 3D",
+"rm": "Guardar en 3D"
+},
+"Voir la piste en 3D": {
+"de": "Piste in 3D ansehen",
+"en": "See the slope in 3D",
+"it": "Vedi la pista in 3D",
+"rm": "Guardar la pista en 3D"
+},
+"Vue 3D": {
+"de": "3D-Ansicht",
+"en": "3D view",
+"it": "Vista 3D",
+"rm": "Vista 3D"
+},
+"Webcams": {
+"de": "Webcams",
+"en": "Webcams",
+"it": "Webcam",
+"rm": "Webcams"
+},
+"Webcams fournies par {0} — {1}. Touche une image pour la voir en grand et en accéléré.": {
+"de": "Webcams bereitgestellt von {0} — {1}. Tippe auf ein Bild, um es gross und im Zeitraffer zu sehen.",
+"en": "Webcams provided by {0} — {1}. Tap an image to see it full size and as a timelapse.",
+"it": "Webcam fornite da {0} — {1}. Tocca un'immagine per vederla in grande e in time-lapse.",
+"rm": "Webcams messas a disposiziun da {0} — {1}. Tutga in maletg per al vesair grond ed en accelerà."
+},
+"ajouter une webcam": {
+"de": "Webcam hinzufügen",
+"en": "add a webcam",
+"it": "aggiungi una webcam",
+"rm": "agiuntar ina webcam"
+},
+"fermée": {
+"de": "geschlossen",
+"en": "closed",
+"it": "chiusa",
+"rm": "serrà"
+},
+"ouverte": {
+"de": "offen",
+"en": "open",
+"it": "aperta",
+"rm": "avert"
+},
+"pas de bulletin": {
+"de": "kein Bericht",
+"en": "no report",
+"it": "nessun bollettino",
+"rm": "nagin rapport"
+},
+"{0} Mo": {
+"de": "{0} MB",
+"en": "{0} MB",
+"it": "{0} MB",
+"rm": "{0} MB"
+},
+"{0} de pistes": {
+"de": "{0} Pisten",
+"en": "{0} of slopes",
+"it": "{0} di piste",
+"rm": "{0} pistas"
+},
+"{0} en préparation": {
+"de": "{0} in Vorbereitung",
+"en": "{0} being prepared",
+"it": "{0} in preparazione",
+"rm": "{0} en preparaziun"
+},
+"{0} fermées": {
+"de": "{0} geschlossen",
+"en": "{0} closed",
+"it": "{0} chiuse",
+"rm": "{0} serradas"
+},
+"{0} m de dénivelé": {
+"de": "{0} m Höhendifferenz",
+"en": "{0} m vertical drop",
+"it": "{0} m di dislivello",
+"rm": "{0} m differenza d'autezza"
+},
+"{0} ouvertes": {
+"de": "{0} offen",
+"en": "{0} open",
+"it": "{0} aperte",
+"rm": "{0} avertas"
+},
+"{0} pers./h": {
+"de": "{0} Pers./h",
+"en": "{0} people/h",
+"it": "{0} pers./h",
+"rm": "{0} pers./h"
+},
+"{0} remontées": {
+"de": "{0} Anlagen",
+"en": "{0} lifts",
+"it": "{0} impianti",
+"rm": "{0} pendicularas"
+},
+"{0} stations": {
+"de": "{0} Skigebiete",
+"en": "{0} resorts",
+"it": "{0} stazioni",
+"rm": "{0} lieus da skis"
+},
+"À propos": {
+"de": "Über",
+"en": "About",
+"it": "Informazioni",
+"rm": "Davart"
+},
+"Éclairée la nuit": {
+"de": "Nachts beleuchtet",
+"en": "Floodlit at night",
+"it": "Illuminata di notte",
+"rm": "Illuminada la notg"
+},
+"Écris ton message ici…": {
+"de": "Schreib deine Nachricht hier…",
+"en": "Write your message here…",
+"it": "Scrivi qui il tuo messaggio…",
+"rm": "Scriva qua tia messadi…"
+},
+"État des pistes": {
+"de": "Pistenstatus",
+"en": "Slope status",
+"it": "Stato delle piste",
+"rm": "Stadi da las pistas"
+},
+"État des pistes indisponible pour le moment (pas de connexion ?).": {
+"de": "Pistenstatus zurzeit nicht verfügbar (keine Verbindung?).",
+"en": "Slope status unavailable right now (no connection?).",
+"it": "Stato delle piste al momento non disponibile (nessuna connessione?).",
+"rm": "Il stadi da las pistas n'è actualmain betg disponibel (nagina connexiun?)."
+},
+"État en direct : {0}. Source non officielle, mise à jour quelques fois par jour : vérifie auprès de la station avant de partir. Les points sur le plan sont placés en reliant les pistes par leur numéro, certaines restent sans point.": {
+"de": "Live-Status: {0}. Inoffizielle Quelle, einige Male pro Tag aktualisiert: Erkundige dich vor der Abfahrt beim Skigebiet. Die Punkte auf dem Plan werden über die Pistennummern zugeordnet, manche Pisten haben keinen Punkt.",
+"en": "Live status: {0}. Unofficial source, updated a few times a day: check with the resort before you go. Dots on the plan are placed by matching slope numbers, so some slopes have no dot.",
+"it": "Stato in diretta: {0}. Fonte non ufficiale, aggiornata alcune volte al giorno: verifica con la stazione prima di partire. I punti sulla mappa sono collegati tramite il numero delle piste, alcune restano senza punto.",
+"rm": "Stadi actual: {0}. Funtauna betg uffiziala, actualisada intgins mais per di: s'infurmescha tar il lieu da skis avant che partir. Ils puncts sin il plan vegnan collocads tenor il numer da las pistas, intginas restan senza punct."
+}
+}

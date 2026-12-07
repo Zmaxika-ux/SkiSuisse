@@ -1,7 +1,7 @@
 import SwiftUI
 import Charts
 
-// MARK: - Components
+// MARK: - Composants
 
 struct StatTile: View {
     let title: String
@@ -62,10 +62,10 @@ private let statColumns = [GridItem(.flexible(), spacing: 10), GridItem(.flexibl
 
 private func yesNo(_ b: Bool?) -> String? {
     guard let b else { return nil }
-    return b ? "Oui" : "Non"
+    return L(b ? "Oui" : "Non")
 }
 
-// MARK: - Resort
+// MARK: - Station
 
 struct AreaDetailView: View {
     @EnvironmentObject var store: SkiStore
@@ -96,7 +96,7 @@ struct AreaDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(area.name).font(.title2.bold())
+                    Text(area.displayName).font(.title2.bold())
                     if !area.subtitle.isEmpty {
                         Text(area.subtitle).foregroundStyle(.secondary)
                     }
@@ -104,15 +104,15 @@ struct AreaDetailView: View {
 
                 HStack(spacing: 10) {
                     Button { store.flyTo(area) } label: {
-                        Label("Vue 3D", systemImage: "view.3d").frame(maxWidth: .infinity)
+                        Label(L("Vue 3D"), systemImage: "view.3d").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .prominentButtonStyle()
                     .tint(.red)
                     if let web = area.web, let url = URL(string: web) {
                         Link(destination: url) {
-                            Label("Site web", systemImage: "safari").frame(maxWidth: .infinity)
+                            Label(L("Site web"), systemImage: "safari").frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.bordered)
+                        .secondaryButtonStyle()
                     }
                 }
                 .controlSize(.large)
@@ -120,29 +120,29 @@ struct AreaDetailView: View {
                 LiveSection(area: area)
 
                 LazyVGrid(columns: statColumns, spacing: 10) {
-                    StatTile(title: "Pistes alpines", value: Fmt.km(area.downhillKm), symbol: "figure.skiing.downhill")
-                    StatTile(title: "Remontées", value: "\(area.liftCount)", symbol: "cablecar.fill")
-                    StatTile(title: "Altitude", value: "\(Fmt.alt(area.minE)) – \(Fmt.alt(area.maxE))",
+                    StatTile(title: L("Pistes alpines"), value: Fmt.km(area.downhillKm), symbol: "figure.skiing.downhill")
+                    StatTile(title: L("Remontées"), value: "\(area.liftCount)", symbol: "cablecar.fill")
+                    StatTile(title: L("Altitude"), value: "\(Fmt.alt(area.minE)) – \(Fmt.alt(area.maxE))",
                              symbol: "mountain.2.fill")
                     if area.nordicKm > 0 {
-                        StatTile(title: "Ski de fond", value: Fmt.km(area.nordicKm), symbol: "figure.skiing.crosscountry")
+                        StatTile(title: L("Ski de fond"), value: Fmt.km(area.nordicKm), symbol: "figure.skiing.crosscountry")
                     } else {
-                        StatTile(title: "Dénivelé", value: "\(Int(((area.maxE ?? 0) - (area.minE ?? 0)).rounded())) m",
+                        StatTile(title: L("Dénivelé"), value: "\(Int(((area.maxE ?? 0) - (area.minE ?? 0)).rounded())) m",
                                  symbol: "arrow.up.and.down")
                     }
                 }
 
                 difficultyBars
 
-                Picker("Liste", selection: $tab) {
-                    Text("Pistes (\(store.runsIn(area).count))").tag(0)
-                    Text("Remontées (\(store.liftsIn(area).count))").tag(1)
+                Picker(L("Liste"), selection: $tab) {
+                    Text(L("Pistes ({0})", store.runsIn(area).count)).tag(0)
+                    Text(L("Remontées ({0})", store.liftsIn(area).count)).tag(1)
                 }
                 .pickerStyle(.segmented)
 
                 HStack {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField("Filtrer par nom ou numéro", text: $query)
+                    TextField(L("Filtrer par nom ou numéro"), text: $query)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                 }
@@ -166,7 +166,7 @@ struct AreaDetailView: View {
                 }
                 .buttonStyle(.plain)
 
-                Text("Données : © contributeurs OpenStreetMap, via OpenSkiMap.")
+                Text(L("Données : © contributeurs OpenStreetMap, via OpenSkiMap."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -177,7 +177,7 @@ struct AreaDetailView: View {
     }
 
     private var emptyRow: some View {
-        Text("Rien à afficher").foregroundStyle(.secondary).padding(.vertical, 20)
+        Text(L("Rien à afficher")).foregroundStyle(.secondary).padding(.vertical, 20)
     }
 
     private var difficultyBars: some View {
@@ -212,7 +212,7 @@ struct RunRow: View {
             DifficultyBadge(category: run.category, text: run.ref)
             VStack(alignment: .leading, spacing: 2) {
                 Text(run.title).font(.body).lineLimit(1)
-                Text("\(Fmt.meters(run.len)) · \(run.drop) m de dénivelé")
+                Text("\(Fmt.meters(run.len)) · " + L("{0} m de dénivelé", run.drop))
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
@@ -244,7 +244,7 @@ struct LiftRow: View {
     }
 }
 
-// MARK: - Slope
+// MARK: - Piste
 
 struct ProfilePoint: Identifiable {
     let id: Int
@@ -287,25 +287,25 @@ struct RunDetailView: View {
                 }
 
                 Button { store.flyTo(points: run.pts) } label: {
-                    Label("Voir la piste en 3D", systemImage: "view.3d").frame(maxWidth: .infinity)
+                    Label(L("Voir la piste en 3D"), systemImage: "view.3d").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .prominentButtonStyle()
                 .tint(run.category == .advanced ? .gray : run.category.color)
                 .controlSize(.large)
 
                 LazyVGrid(columns: statColumns, spacing: 10) {
-                    StatTile(title: "Longueur", value: Fmt.meters(run.len), symbol: "ruler")
-                    StatTile(title: "Dénivelé", value: "\(run.drop) m", symbol: "arrow.down.right")
-                    StatTile(title: "Pente moyenne", value: String(format: "%.0f %%", avgSlope), symbol: "angle")
-                    StatTile(title: "Pente max", value: String(format: "%.0f %%", run.pts.maxSlopePercent),
+                    StatTile(title: L("Longueur"), value: Fmt.meters(run.len), symbol: "ruler")
+                    StatTile(title: L("Dénivelé"), value: "\(run.drop) m", symbol: "arrow.down.right")
+                    StatTile(title: L("Pente moyenne"), value: String(format: "%.0f %%", avgSlope), symbol: "angle")
+                    StatTile(title: L("Pente max"), value: String(format: "%.0f %%", run.pts.maxSlopePercent),
                              symbol: "exclamationmark.triangle")
-                    StatTile(title: "Départ", value: Fmt.alt(run.top), symbol: "flag")
-                    StatTile(title: "Arrivée", value: Fmt.alt(run.bottom), symbol: "flag.checkered")
+                    StatTile(title: L("Départ"), value: Fmt.alt(run.top), symbol: "flag")
+                    StatTile(title: L("Arrivée"), value: Fmt.alt(run.bottom), symbol: "flag.checkered")
                 }
 
                 if prof.count >= 2 {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Profil").font(.headline)
+                        Text(L("Profil")).font(.headline)
                         Chart {
                             ForEach(chartPoints(prof)) { p in
                                 AreaMark(x: .value("Distance", p.d / 1000),
@@ -327,15 +327,15 @@ struct RunDetailView: View {
                 }
 
                 VStack(spacing: 0) {
-                    InfoRow(label: "Type", value: run.category.label)
-                    if let g = Fmt.grooming(run.groom) { Divider(); InfoRow(label: "Préparation", value: g) }
-                    if let l = yesNo(run.lit) { Divider(); InfoRow(label: "Éclairée la nuit", value: l) }
-                    if let s = yesNo(run.snow) { Divider(); InfoRow(label: "Enneigement artificiel", value: s) }
+                    InfoRow(label: L("Type"), value: run.category.label)
+                    if let g = Fmt.grooming(run.groom) { Divider(); InfoRow(label: L("Préparation"), value: g) }
+                    if let l = yesNo(run.lit) { Divider(); InfoRow(label: L("Éclairée la nuit"), value: l) }
+                    if let s = yesNo(run.snow) { Divider(); InfoRow(label: L("Enneigement artificiel"), value: s) }
                 }
                 .padding(.horizontal, 12)
                 .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
 
-                Text("Altitudes issues d'un modèle de terrain : les valeurs peuvent différer de quelques mètres du balisage officiel. Données © OpenStreetMap / OpenSkiMap.")
+                Text(L("Altitudes issues d'un modèle de terrain : elles peuvent différer de quelques mètres du balisage officiel. Données © OpenStreetMap / OpenSkiMap."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
             .padding()
@@ -349,12 +349,12 @@ struct RunDetailView: View {
 
     private var subtitle: String {
         var parts = [run.category.label]
-        if let a = store.area(for: run.areas) { parts.append(a.name) }
+        if let a = store.area(for: run.areas) { parts.append(a.displayName) }
         return parts.joined(separator: " · ")
     }
 }
 
-// MARK: - Lift
+// MARK: - Remontée
 
 struct LiftDetailView: View {
     @EnvironmentObject var store: SkiStore
@@ -377,32 +377,32 @@ struct LiftDetailView: View {
                 }
 
                 Button { store.flyTo(points: lift.pts) } label: {
-                    Label("Voir en 3D", systemImage: "view.3d").frame(maxWidth: .infinity)
+                    Label(L("Voir en 3D"), systemImage: "view.3d").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .prominentButtonStyle()
                 .tint(.orange)
                 .controlSize(.large)
 
                 LazyVGrid(columns: statColumns, spacing: 10) {
-                    StatTile(title: "Longueur", value: Fmt.meters(lift.len), symbol: "ruler")
-                    StatTile(title: "Dénivelé", value: "+\(lift.rise) m", symbol: "arrow.up.right")
-                    StatTile(title: "Gare aval", value: Fmt.alt(lift.bottom), symbol: "arrow.down.to.line")
-                    StatTile(title: "Gare amont", value: Fmt.alt(lift.top), symbol: "arrow.up.to.line")
+                    StatTile(title: L("Longueur"), value: Fmt.meters(lift.len), symbol: "ruler")
+                    StatTile(title: L("Dénivelé"), value: "+\(lift.rise) m", symbol: "arrow.up.right")
+                    StatTile(title: L("Gare aval"), value: Fmt.alt(lift.bottom), symbol: "arrow.down.to.line")
+                    StatTile(title: L("Gare amont"), value: Fmt.alt(lift.top), symbol: "arrow.up.to.line")
                     if let d = lift.dur, d > 0 {
-                        StatTile(title: "Durée du trajet", value: Fmt.duration(d), symbol: "timer")
-                        StatTile(title: "Vitesse moyenne",
+                        StatTile(title: L("Durée du trajet"), value: Fmt.duration(d), symbol: "timer")
+                        StatTile(title: L("Vitesse moyenne"),
                                  value: String(format: "%.1f m/s", Double(lift.len) / Double(d)),
                                  symbol: "speedometer")
                     }
                     if let c = lift.cap {
-                        StatTile(title: "Débit", value: "\(c) pers./h", symbol: "person.3.fill")
+                        StatTile(title: L("Débit"), value: L("{0} pers./h", c), symbol: "person.3.fill")
                     }
                     if let o = lift.occ {
-                        StatTile(title: "Places", value: "\(o)", symbol: "person.fill")
+                        StatTile(title: L("Places"), value: "\(o)", symbol: "person.fill")
                     }
                 }
 
-                let rows = [("Chauffé", yesNo(lift.heat)), ("Bulle de protection", yesNo(lift.bubble))]
+                let rows = [(L("Chauffé"), yesNo(lift.heat)), (L("Bulle de protection"), yesNo(lift.bubble))]
                     .compactMap { r in r.1.map { (r.0, $0) } }
                 if !rows.isEmpty {
                     VStack(spacing: 0) {
@@ -414,7 +414,7 @@ struct LiftDetailView: View {
                     .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
                 }
 
-                Text("Les données (débit, durée…) sont saisies par la communauté OpenStreetMap et peuvent être incomplètes.")
+                Text(L("Débit, durée et places sont saisis par la communauté OpenStreetMap et peuvent manquer."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
             .padding()
@@ -428,7 +428,7 @@ struct LiftDetailView: View {
 
     private var subtitle: String {
         var parts = [lift.kind.label]
-        if let a = store.area(for: lift.areas) { parts.append(a.name) }
+        if let a = store.area(for: lift.areas) { parts.append(a.displayName) }
         return parts.joined(separator: " · ")
     }
 }
