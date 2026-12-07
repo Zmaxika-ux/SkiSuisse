@@ -37,7 +37,7 @@ struct ContentView: View {
             }
             .padding(.horizontal, 12)
             .padding(.top, 4)
-            .id(langCode) // nouvelle langue : les boutons sont redessinés
+            .id(langCode) // new language: redraw the buttons
 
             if !store.loaded {
                 loadingCard
@@ -129,7 +129,7 @@ struct ContentView: View {
         .glassBackground(RoundedRectangle(cornerRadius: 23, style: .continuous))
     }
 
-    /// Une seule feuille à la fois : on ferme la fiche ouverte avant d'en présenter une autre.
+    /// One sheet at a time: close the open details page before presenting another one.
     private func present(_ action: @escaping () -> Void) {
         if store.selection != nil {
             store.selection = nil

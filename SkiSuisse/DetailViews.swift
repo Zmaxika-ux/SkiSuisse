@@ -1,7 +1,7 @@
 import SwiftUI
 import Charts
 
-// MARK: - Composants
+// MARK: - Components
 
 struct StatTile: View {
     let title: String
@@ -65,7 +65,7 @@ private func yesNo(_ b: Bool?) -> String? {
     return L(b ? "Oui" : "Non")
 }
 
-// MARK: - Station
+// MARK: - Resort
 
 struct AreaDetailView: View {
     @EnvironmentObject var store: SkiStore
@@ -244,7 +244,7 @@ struct LiftRow: View {
     }
 }
 
-// MARK: - Piste
+// MARK: - Slope
 
 struct ProfilePoint: Identifiable {
     let id: Int
@@ -354,7 +354,7 @@ struct RunDetailView: View {
     }
 }
 
-// MARK: - Remontée
+// MARK: - Lift
 
 struct LiftDetailView: View {
     @EnvironmentObject var store: SkiStore
