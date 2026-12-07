@@ -30,6 +30,9 @@ Toutes les versions sont dans les [Releases](https://github.com/Zmaxika-ux/SkiSu
 - **Recherche** par nom ou par canton, tri par kilomètres ou par altitude
 - **Filtres** : pistes alpines par couleur, ski de fond, luge, randonnée
 - **Fonds de carte** : satellite (iPhone, Android et Windows) ; carte d'hiver et carte d'été swisstopo (Android et Windows)
+- **5 langues** : français, allemand, italien, romanche et anglais, au choix dans les réglages (⚙️)
+- **Donner son avis** : un bouton dans les réglages ouvre l'app mail avec un message prêt à envoyer
+- **Liquid Glass** sur iPhone (iOS 26) : barre de recherche, boutons et cartes en verre, avec un repli flouté sur les iOS plus anciens
 - **Données des pistes intégrées** : pas besoin de réseau pour les fiches (le fond de carte, l'état en direct et les webcams, eux, se chargent par internet)
 
 ## 🛠️ Compiler soi-même
@@ -66,6 +69,10 @@ La signature Android utilise les secrets `ANDROID_KEYSTORE_BASE64` et `ANDROID_K
 
 Les webcams utilisent l'API [Windy Webcams](https://api.windy.com/webcams) : crée une clé gratuite sur [api.windy.com/keys](https://api.windy.com/keys) et ajoute-la dans le secret `WINDY_API_KEY`. Sans ce secret, l'app fonctionne normalement mais n'affiche pas de webcams.
 
+Le bouton « Donner mon avis » envoie les messages à l'adresse du secret `FEEDBACK_EMAIL`. Sans ce secret, le bouton n'apparaît pas.
+
+L'app iPhone se compile avec Xcode 26 (runner `macos-26`) pour le Liquid Glass ; elle tourne toujours dès iOS 17.
+
 ### Mettre à jour les données des pistes
 
 ```bash
@@ -90,12 +97,14 @@ Le fichier mondial `runs.geojson` pèse environ 850 Mo. Les données actuelles d
 | `SkiSuisse/DetailViews.swift` | Fiches station, piste (avec profil) et remontée |
 | `SkiSuisse/LiveViews.swift` | État des pistes en direct (panneau lumineux) et webcams |
 | `SkiSuisse/SearchViews.swift` | Recherche et filtres |
+| `SkiSuisse/SettingsViews.swift` | Réglages (langue, avis), traductions `L()`, styles Liquid Glass |
 | `SkiSuisse/Models.swift` | Modèles, couleurs, calculs de pente |
 | `android/src/…/MainActivity.java` | Activité Android, WebView, position |
 | `android/assets/app.js` | Carte MapLibre 3D, fiches, recherche (Android et Windows) |
 | `windows/Program.cs` | Fenêtre Windows qui affiche l'app web |
 | `update_data.py` | Extraction des données suisses depuis OpenSkiMap |
 | `liftradar_ids.py` | Lien entre les stations et LiftRadar (état en direct) |
+| `i18n_strings.py` | Toutes les traductions ; génère `i18n.json` pour l'iPhone et pour Android/Windows |
 | `.github/workflows/main.yml` | Build automatique iPhone, Android et Windows, publication des releases |
 
 ## 📜 Crédits et licences
